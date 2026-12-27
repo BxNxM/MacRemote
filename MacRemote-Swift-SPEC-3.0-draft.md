@@ -19,11 +19,11 @@ Minimum: macOS 14, on a patched release (section 6).
 - **Add a Device, steps 1 and 2:** AirDrop the certificate, then install and trust it on the phone. Once per device; both can be skipped, and are not needed for Tailscale.
 - **Add a Device, step 3:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
 - **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
-- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, modifier keys, clipboard and scaling.
+- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. One finger clicks and drags; two fingers right-click and scroll. The pointer moves to where the finger is. If the Mac sends no pointer image, `pointer.js` provides an arrow.
 - **Later connections:** open the bookmark. If Safari has cleared its storage, add the device again.
 - **Login:** noVNC asks for the macOS user name and password every time. MacRemote does not store them. The form is marked up so that Safari can fill it from the Passwords app with Face ID or Touch ID.
 - **One session:** a new authorized connection replaces the old one, so a dropped phone can always reconnect.
-- **Off:** closes the listener and the active session. It does not turn off macOS Screen Sharing, and the UI says so.
+- **Off:** closes the listener and the active session. It does not turn off macOS Screen Sharing, because macOS has no supported way for an app to do that. While MacRemote is off and Screen Sharing is on, the window and the menu say so, with a link to its settings.
 
 Out of scope until needed: launch at login, custom gestures, custom streaming, App Store distribution.
 
@@ -190,10 +190,12 @@ MacRemote/
     DevicesTests.swift
     GatewayTests.swift
     VNCBridgeTests.swift
+    WebPageTests.swift
   Web/
     index.html            # noVNC's page, slightly changed
     style.css             # the look, on top of noVNC's styles
     main.js               # device key and fixed settings
+    pointer.js            # the pointer, if the Mac sends none
     novnc/                # pinned release, unmodified
   Makefile
   README.md
@@ -208,6 +210,7 @@ In `Application Support/MacRemote/` inside the app's container: `MacRemote Certi
 - **Device tests:** an unknown key, a used, replaced or cancelled code, a removed device, a wrong or missing Origin, and a wrong path are all rejected.
 - **Gateway tests:** the real server with its real certificate, in front of a fake Screen Sharing.
 - **Certificate tests:** renewing and renaming change the server certificate but not the CA.
+- **Page tests:** `main.js` with a fake browser: pairing, reconnecting and a dead code.
 - **Bridge tests against a mock server:** bytes match in both directions, a slow client does not grow memory, and closing either side closes both.
 - **Without Tailscale installed:** setup, connecting and reconnecting all work on the LAN.
 - **Rejected requests** never open a connection to port 5900.

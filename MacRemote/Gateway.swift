@@ -12,7 +12,7 @@ final class Gateway: Sendable {
 
     struct Configuration: Sendable {
         let port: Int
-        var vncPort = 5900
+        var vncPort = Gateway.screenSharingPort
         /// A PEM file with the server certificate and its key.
         let identity: URL
         let webRoot: URL
@@ -23,6 +23,7 @@ final class Gateway: Sendable {
         var session: Channel?
     }
 
+    static let screenSharingPort = 5900
     private static let maxConnections = 64
     private static let idleTimeout = TimeAmount.seconds(30)
     private static let eventLoop = MultiThreadedEventLoopGroup(numberOfThreads: 1).next()
@@ -45,8 +46,7 @@ final class Gateway: Sendable {
         let state = NIOLoopBoundBox.makeBoxSendingValue(State(), eventLoop: eventLoop)
 
         // Fail early with a clear error if Screen Sharing is off.
-        try await ClientBootstrap(group: eventLoop)
-            .connect(host: "127.0.0.1", port: configuration.vncPort).get().close()
+        try await checkScreenSharing(port: configuration.vncPort)
 
         let listener = try await ServerBootstrap(group: eventLoop)
             .serverChannelOption(.socketOption(.so_reuseaddr), value: 1)
@@ -93,6 +93,11 @@ final class Gateway: Sendable {
 
         listener.closeFuture.whenComplete { _ in onEvent(.failed) }
         return Gateway(listener: listener, state: state)
+    }
+
+    /// Throws if Screen Sharing is off.
+    static func checkScreenSharing(port: Int = screenSharingPort) async throws {
+        try await ClientBootstrap(group: eventLoop).connect(host: "127.0.0.1", port: port).get().close()
     }
 
     /// Stops accepting first, then closes every connection.

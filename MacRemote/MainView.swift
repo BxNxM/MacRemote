@@ -22,6 +22,7 @@ struct MainView: View {
             footer.padding(.horizontal, 20).padding(.vertical, 12)
         }
         .frame(width: 460)
+        .checksScreenSharing(model)
         .sheet(isPresented: $isAddingDevice) { AddDeviceView(model: model) }
         .onChange(of: model.state) {
             // The new device is connected, or adding it is no longer possible.
@@ -61,8 +62,7 @@ struct MainView: View {
 
     private var footer: some View {
         HStack {
-            Text("Screen Sharing stays on when MacRemote is off.")
-                .font(.caption).foregroundStyle(.secondary)
+            ScreenSharingReminder(model: model)
             Spacer()
             Button("Add a Device", systemImage: "plus") { isAddingDevice = true }
                 .buttonStyle(.borderedProminent)
@@ -85,6 +85,35 @@ struct PowerSwitch: View {
             .disabled(model.isBusy)
     }
 }
+
+/// Shown while MacRemote is off, because Screen Sharing is a separate way in.
+struct ScreenSharingReminder: View {
+    let model: AppModel
+
+    var body: some View {
+        if !model.isOn, model.isScreenSharingLeftOn {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Screen Sharing is still on.").foregroundStyle(.secondary)
+                Link(sharingSettings.title, destination: sharingSettings.url)
+            }
+            .font(.caption)
+        }
+    }
+}
+
+extension View {
+    /// Checks again when the state changes and when the user comes back from Settings.
+    func checksScreenSharing(_ model: AppModel) -> some View {
+        task(id: model.state) { await model.checkScreenSharing() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await model.checkScreenSharing() }
+            }
+    }
+}
+
+private let sharingSettings = (
+    title: "Open Sharing Settings…",
+    url: URL(string: "x-apple.systempreferences:com.apple.Sharing-Settings.extension")!)
 
 extension AppModel.State {
     var title: String {
@@ -126,9 +155,7 @@ struct ProblemView: View {
         case .outdatedSystem:
             ("Open Software Update…",
              URL(string: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension")!)
-        case .screenSharingOff:
-            ("Open Sharing Settings…",
-             URL(string: "x-apple.systempreferences:com.apple.Sharing-Settings.extension")!)
+        case .screenSharingOff: sharingSettings
         case .listenerStopped, .other: nil
         }
     }

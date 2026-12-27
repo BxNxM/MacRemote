@@ -64,6 +64,7 @@ private struct MenuView: View {
                 }
                 .controlSize(.large)
             }
+            ScreenSharingReminder(model: model)
             Divider()
             HStack {
                 Button("Open MacRemote", action: openMainWindow)
@@ -74,6 +75,7 @@ private struct MenuView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(16)
         .frame(width: 320)
+        .checksScreenSharing(model)
     }
 
     private func openMainWindow() {

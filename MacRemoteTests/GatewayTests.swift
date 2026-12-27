@@ -43,6 +43,34 @@ struct GatewayTests {
         }
     }
 
+    @Test func aPhonePairsThenReconnectsUntilRemoved() async throws {
+        let devices = NIOLockedValueBox(DeviceList())
+        try await withServer(devices: devices) { server in
+            func connect(key: String, code: String? = nil, expecting reply: String) async throws {
+                let phone = try await server.connect()
+                phone.send(upgrade(key: key, code: code))
+                try await phone.wait(for: reply)
+            }
+            let code = devices.withLockedValue { $0.makeCode() }
+            try await connect(key: "b", expecting: "403 Forbidden")
+            try await connect(key: "a", code: code, expecting: "RFB 003.889")
+            try await connect(key: "b", code: code, expecting: "403 Forbidden")
+            try await connect(key: "a", expecting: "RFB 003.889")
+
+            devices.withLockedValue { $0.remove($0.devices[0].id) }
+            try await connect(key: "a", expecting: "403 Forbidden")
+        }
+    }
+
+    @Test func noticesWhetherScreenSharingIsOn() async throws {
+        let vnc = try await FakeScreenSharing()
+        try await Gateway.checkScreenSharing(port: vnc.port)
+        let unused = try await freePort()
+        await #expect(throws: NIOConnectionError.self) {
+            try await Gateway.checkScreenSharing(port: unused)
+        }
+    }
+
     @Test func servesOnlyTheBundledPage() async throws {
         try await withServer { server in
             let page = try await server.connect()
@@ -94,7 +122,7 @@ struct GatewayTests {
 // MARK: - Helpers
 
 /// Keys that start with "f" are not allowed.
-private func upgrade(key: String) -> String {
+private func upgrade(key: String, code: String? = nil) -> String {
     """
     GET /ws HTTP/1.1\r
     Host: mac.local:8443\r
@@ -103,7 +131,7 @@ private func upgrade(key: String) -> String {
     Upgrade: websocket\r
     Sec-WebSocket-Version: 13\r
     Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r
-    Sec-WebSocket-Protocol: binary, key.\(String(repeating: key, count: 64))\r
+    Sec-WebSocket-Protocol: binary, key.\(String(repeating: key, count: 64))\(code.map { ", code." + $0 } ?? "")\r
     \r
 
     """
@@ -142,7 +170,10 @@ private struct Server {
     }
 }
 
-private func withServer(_ test: (Server) async throws -> Void) async throws {
+private func withServer(
+    devices: NIOLockedValueBox<DeviceList>? = nil,
+    _ test: (Server) async throws -> Void
+) async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
     let web = folder.appendingPathComponent("Web")
@@ -154,7 +185,10 @@ private func withServer(_ test: (Server) async throws -> Void) async throws {
     let port = try await freePort()
     let gateway = try await Gateway.start(
         .init(port: port, vncPort: vnc.port, identity: identity.serverFile, webRoot: web),
-        authorize: { $0.deviceKey.hasPrefix("f") ? nil : UUID() },
+        authorize: { request in
+            if let devices { return devices.withLockedValue { $0.authorize(request)?.id } }
+            return request.deviceKey.hasPrefix("f") ? nil : UUID()
+        },
         onEvent: { _ in })
 
     // The phone's view: it trusts only the certificate that was sent to it.

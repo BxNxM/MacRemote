@@ -92,21 +92,21 @@
                 title="Show extra keys">
             <div class="noVNC_vcenter">
             <div id="noVNC_modifiers" class="noVNC_panel">
-                <input type="image" alt="Ctrl" src="app/images/ctrl.svg"
+                <input type="button" value="⌃" aria-label="Control"
                     id="noVNC_toggle_ctrl_button" class="noVNC_button"
-                    title="Toggle Ctrl">
-                <input type="image" alt="Alt" src="app/images/alt.svg"
+                    title="Control">
+                <input type="button" value="⌥" aria-label="Option"
                     id="noVNC_toggle_alt_button" class="noVNC_button"
-                    title="Toggle Alt">
-                <input type="image" alt="Windows" src="app/images/windows.svg"
+                    title="Option">
+                <input type="button" value="⌘" aria-label="Command"
                     id="noVNC_toggle_windows_button" class="noVNC_button"
-                    title="Toggle Windows">
-                <input type="image" alt="Tab" src="app/images/tab.svg"
+                    title="Command">
+                <input type="button" value="⇥" aria-label="Tab"
                     id="noVNC_send_tab_button" class="noVNC_button"
-                    title="Send Tab">
-                <input type="image" alt="Esc" src="app/images/esc.svg"
+                    title="Tab">
+                <input type="button" value="⎋" aria-label="Escape"
                     id="noVNC_send_esc_button" class="noVNC_button"
-                    title="Send Escape">
+                    title="Escape">
                 <input type="image" alt="Ctrl+Alt+Del" src="app/images/ctrlaltdel.svg"
                     id="noVNC_send_ctrl_alt_del_button" class="noVNC_button"
                     title="Send Ctrl-Alt-Del">
@@ -159,7 +159,7 @@
                     <img alt="" src="app/images/settings.svg"> Settings
                 </div>
                 <ul>
-                    <li>
+                    <li hidden>
                         <label>
                             <input id="noVNC_setting_shared" type="checkbox"
                                    class="toggle">
@@ -186,7 +186,6 @@
                         <select id="noVNC_setting_resize" name="vncResize">
                             <option value="off">None</option>
                             <option value="scale">Local scaling</option>
-                            <option value="remote">Remote resizing</option>
                         </select>
                     </li>
                     <li><hr></li>
@@ -202,11 +201,11 @@
                                 <input id="noVNC_setting_compression" type="range" min="0" max="9" value="2">
                             </li>
                             <li><hr></li>
-                            <li>
+                            <li hidden>
                                 <label for="noVNC_setting_repeaterID">Repeater ID:</label>
                                 <input id="noVNC_setting_repeaterID" type="text" value="">
                             </li>
-                            <li>
+                            <li hidden>
                                 <div class="noVNC_expander">WebSocket</div>
                                 <div><ul>
                                     <li>
@@ -247,12 +246,11 @@
                                 <label>
                                     <input id="noVNC_setting_show_dot" type="checkbox"
                                            class="toggle">
-                                    Show dot when no cursor
+                                    Show pointer
                                 </label>
                             </li>
-                            <li><hr></li>
                             <!-- Logging selection dropdown -->
-                            <li>
+                            <li hidden>
                                 <label>Logging:
                                     <select id="noVNC_setting_logging" name="vncLogging">
                                     </select>
@@ -260,8 +258,8 @@
                             </li>
                         </ul></div>
                     </li>
-                    <li class="noVNC_version_separator"><hr></li>
-                    <li class="noVNC_version_wrapper">
+                    <li class="noVNC_version_separator" hidden><hr></li>
+                    <li class="noVNC_version_wrapper" hidden>
                         <span>Version:</span>
                         <span class="noVNC_version"></span>
                     </li>

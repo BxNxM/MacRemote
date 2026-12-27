@@ -41,7 +41,9 @@ Bookmark the page on the phone. Next time, open the bookmark and log in. If Safa
 
 | To do this | Do this |
 |---|---|
-| Type, or use modifier keys and the clipboard | Open the toolbar at the edge of the phone's screen |
+| Click, right-click | Tap with one finger, tap with two fingers. The pointer moves to where you tap |
+| Drag, scroll | Drag with one finger, drag with two fingers |
+| Type, or use ⌘ ⌥ ⌃ ⇥ ⎋ and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |
 | See who is connected | Open the window, or click the menu bar icon; the icon also changes while a device is connected |
 | End a session | **Disconnect**, next to the device. It may connect again |
 | Lock a device out, for example if it is lost | **⋯ > Remove**, next to the device |
@@ -68,7 +70,7 @@ To stop it, run `tailscale serve --bg --https=443 off`. Do not use Tailscale Fun
 - **The certificate's key cannot leave your Mac.** The Secure Enclave protects it, on every Mac that has one.
 - **MacRemote has few permissions.** It runs in the macOS App Sandbox, without administrator rights. It can use the network and its own folder, and cannot read your other files.
 - **Never forward ports** on your router to MacRemote or Screen Sharing.
-- **Screen Sharing is a separate way in.** While it is on, other devices on your network can reach its login on port 5900, even when MacRemote is off. Use a strong macOS password, and turn Screen Sharing off on networks you do not trust.
+- **Screen Sharing is a separate way in.** While it is on, other devices on your network can reach its login on port 5900, even when MacRemote is off. macOS lets only you switch it, so MacRemote reminds you when it is still on. Use a strong macOS password, and turn Screen Sharing off on networks you do not trust.
 
 ## If something goes wrong
 
@@ -98,6 +100,6 @@ Press **⌘U** in Xcode to run the tests. The design and security decisions are 
 | `MacRemote.entitlements` | Everything the app is allowed to do |
 | `Web/` | The page, its style, and an unmodified copy of noVNC |
 
-To update noVNC, replace the contents of `Web/novnc` with `app`, `core`, `vendor`, `package.json` and `LICENSE.txt` from the new release. Then compare its `vnc.html` with `Web/index.html`, which differs only in the title, the `<base>` line, `style.css`, `main.js` and the login form.
+To update noVNC, replace the contents of `Web/novnc` with `app`, `core`, `vendor`, `package.json` and `LICENSE.txt` from the new release. Then compare its `vnc.html` with `Web/index.html`, which differs only in the title, the `<base>` line, `style.css`, `main.js`, the login form, the Mac keys and the hidden settings. Check that the pointer is still an arrow: `pointer.js` replaces an image inside noVNC.
 
 Third-party licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

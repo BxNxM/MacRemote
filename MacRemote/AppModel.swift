@@ -18,6 +18,8 @@ final class AppModel {
 
     private(set) var state = State.off
     private(set) var isBusy = false
+    /// Screen Sharing is still on while MacRemote is off.
+    private(set) var isScreenSharingLeftOn = false
     private(set) var identity: Identity?
     private(set) var devices = DeviceList()
     private var gateway: Gateway?
@@ -36,6 +38,12 @@ final class AppModel {
         isBusy = true
         await on ? start() : stop()
         isBusy = false
+    }
+
+    /// macOS lets only the user switch Screen Sharing, so the app can just point it out.
+    func checkScreenSharing() async {
+        let isScreenSharingOn = (try? await Gateway.checkScreenSharing()) != nil
+        isScreenSharingLeftOn = isScreenSharingOn && !isOn
     }
 
     // MARK: - Devices
@@ -95,7 +103,7 @@ final class AppModel {
                       identity: identity.serverFile,
                       webRoot: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Web")),
                 authorize: { [weak self] request in await self?.authorize(request) },
-                onEvent: { event in
+                onEvent: { [weak self] event in
                     // The main queue keeps events in order.
                     DispatchQueue.main.async { [weak self] in
                         MainActor.assumeIsolated { self?.handle(event) }

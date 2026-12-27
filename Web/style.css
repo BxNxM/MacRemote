@@ -42,6 +42,20 @@ body, #noVNC_container {
     background-color: var(--novnc-blue);
 }
 
+#noVNC_modifiers .noVNC_button {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    color: #fff;
+    font: 24px system-ui, sans-serif;
+}
+/* Settings that do nothing on a Mac. noVNC's code still needs them on the page. */
+[hidden] {
+    display: none !important;
+}
+
 .noVNC_panel {
     padding: 20px;
     border-radius: 18px;
