@@ -107,6 +107,15 @@ struct WebPageTests {
         #expect(text(page, "gesture('gestureend', 'longpress', 340, 250, 1200)") == "340,250")
     }
 
+    @Test func ignoresSafarisOwnGestureEvents() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("touch('touchstart', 1, 300, 250, 0); touch('touchmove', 1, 400, 200, 50)")
+        page.evaluateScript("listeners.gesturestart({ type: 'gesturestart', detail: 0, timeStamp: 500 })")
+        #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
+        page.evaluateScript("touch('touchstart', 1, 405, 204, 1000)")
+        #expect(text(page, "gesture('gesturestart', 'onetap', 405, 204, 1050)") == "364,152")
+    }
+
     @Test func thePointerReachesTheCorner() throws {
         let page = try load("finger.js")
         page.evaluateScript("touch('touchstart', 1, 500, 300, 0); touch('touchmove', 1, 800, 400, 50)")
@@ -127,7 +136,7 @@ struct WebPageTests {
         page.evaluateScript(Self.browser)
         page.evaluateScript("location.hash = '\(hash)'")
         if let savedKey { page.evaluateScript("saved.deviceKey = '\(savedKey)'") }
-        page.evaluateScript(script)
+        page.evaluateScript("'use strict';" + script)  // as in a module
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
         return page
     }
@@ -149,9 +158,11 @@ struct WebPageTests {
     function gesture(name, type, clientX, clientY, timeStamp) {
         let stopped = false;
         const detail = { type, clientX, clientY };
-        listeners[name]({ type: name, detail, timeStamp, stopPropagation() { stopped = true; } });
+        const event = { type: name, detail, timeStamp, stopPropagation() { stopped = true; } };
+        listeners[name](Object.assign(new CustomEvent(), event));
         return stopped ? "stopped" : detail.clientX + "," + detail.clientY;
     }
+    var CustomEvent = class {};
     var moves = [];
     var MouseEvent = class { constructor(type, { clientX, clientY }) { this.position = clientX + "," + clientY; } };
     var remoteScreen = {

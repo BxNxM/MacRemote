@@ -48,7 +48,9 @@ container.addEventListener("touchmove", ({ touches, target }) => {
 }, options);
 
 // noVNC reports what it recognised with these events. Change them before it acts on them.
+// Safari has events of its own with the same names, for two or more fingers. Leave those alone.
 function adjustGesture(event) {
+    if (!(event instanceof CustomEvent)) return;
     const { type, detail, timeStamp } = event;
     if (UI.rfb?.dragViewport) return;
     if (isMoving && ["onetap", "drag", "longpress"].includes(detail.type)) {
