@@ -42,6 +42,12 @@ body, #noVNC_container {
     background-color: var(--novnc-blue);
 }
 
+/* Two columns, so that all keys fit on a phone held sideways. */
+#noVNC_modifiers {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(5, auto);
+}
 #noVNC_modifiers .noVNC_button {
     width: 44px;
     height: 44px;

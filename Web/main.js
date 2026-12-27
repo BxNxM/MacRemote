@@ -1,4 +1,5 @@
 import UI from "./novnc/app/ui.js";
+import "./arrows.js";
 import "./pointer.js";
 
 // The QR code puts a one-time code after "#", which browsers never send to a server.

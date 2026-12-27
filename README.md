@@ -43,7 +43,9 @@ Bookmark the page on the phone. Next time, open the bookmark and log in. If Safa
 |---|---|
 | Click, right-click | Tap with one finger, tap with two fingers. The pointer moves to where you tap |
 | Drag, scroll | Drag with one finger, drag with two fingers |
-| Type, or use ⌘ ⌥ ⌃ ⇥ ⎋ and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |
+| See all windows (Mission Control), or the current app's windows | Swipe up or down with three fingers |
+| Switch between desktops | Swipe left or right with three fingers |
+| Type, or use ⌘ ⌥ ⌃ ⇥ ⎋, the arrow keys and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |
 | See who is connected | Open the window, or click the menu bar icon; the icon also changes while a device is connected |
 | End a session | **Disconnect**, next to the device. It may connect again |
 | Lock a device out, for example if it is lost | **⋯ > Remove**, next to the device |
@@ -90,6 +92,7 @@ Do not share `server.pem` or `authority.key`. `MacRemote Certificate.crt` is pub
 |---|---|
 | "Turn on Screen Sharing" | Turn it on in Sharing settings, then switch MacRemote on again |
 | Safari says the connection is not private | Repeat **Trust this Mac**, including Certificate Trust Settings |
+| Three-finger swipes do nothing | On the Mac, check **Keyboard > Keyboard Shortcuts > Mission Control** in System Settings. If the phone takes the swipe for itself, tap ⌃ and then an arrow in the toolbar |
 | The phone cannot find the Mac | Use the same network, not a guest network, and keep the Mac awake |
 | "This code no longer works" | Scan the code that MacRemote shows now |
 | The phone asks you to add it again | Safari cleared its data. Remove the old entry, then add the device |
