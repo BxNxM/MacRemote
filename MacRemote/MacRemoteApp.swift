@@ -4,16 +4,16 @@ import SwiftUI
 struct MacRemoteApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
-    @State private var isAddingDevice = false
+    @State private var sheet: MainView.Sheet?
 
     var body: some Scene {
         Window("MacRemote", id: MainView.windowID) {
-            MainView(model: model, isAddingDevice: $isAddingDevice)
+            MainView(model: model, sheet: $sheet)
         }
         .windowResizability(.contentSize)
 
         MenuBarExtra("MacRemote", systemImage: isConnected ? "display.and.arrow.down" : "display") {
-            MenuView(model: model, isAddingDevice: $isAddingDevice)
+            MenuView(model: model, sheet: $sheet)
         }
         .menuBarExtraStyle(.window)
     }
@@ -31,7 +31,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 /// The quick controls in the menu bar.
 private struct MenuView: View {
     let model: AppModel
-    @Binding var isAddingDevice: Bool
+    @Binding var sheet: MainView.Sheet?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -56,13 +56,8 @@ private struct MenuView: View {
                 DeviceRow(model: model, device: device)
             }
             if model.isOn {
-                Button {
-                    isAddingDevice = true
-                    openMainWindow()
-                } label: {
-                    Label("Add a Device", systemImage: "plus").frame(maxWidth: .infinity)
-                }
-                .controlSize(.large)
+                if model.canReconnect { sheetButton("Reconnect", icon: "qrcode", opens: .reconnect) }
+                sheetButton("Add a Device", icon: "plus", opens: .addDevice)
             }
             ScreenSharingReminder(model: model)
             Divider()
@@ -76,6 +71,16 @@ private struct MenuView: View {
         .padding(16)
         .frame(width: 320)
         .checksScreenSharing(model)
+    }
+
+    private func sheetButton(_ title: String, icon: String, opens newSheet: MainView.Sheet) -> some View {
+        Button {
+            sheet = newSheet
+            openMainWindow()
+        } label: {
+            Label(title, systemImage: icon).frame(maxWidth: .infinity)
+        }
+        .controlSize(.large)
     }
 
     private func openMainWindow() {

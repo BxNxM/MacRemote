@@ -37,12 +37,14 @@ You trust the certificate once per phone. MacRemote renews what is behind it by 
 
 ## Use it
 
-Bookmark the page on the phone. Next time, open the bookmark and log in. If Safari offers to save the login, accept, and Face ID or Touch ID can fill it in from then on. You can also add it yourself in the Passwords app.
+Next time, choose **Reconnect** in MacRemote and scan the code, or bookmark the page on the phone and open that. Then log in. If Safari offers to save the login, accept, and Face ID or Touch ID can fill it in from then on. You can also add it yourself in the Passwords app.
 
 | To do this | Do this |
 |---|---|
-| Click, right-click | Tap with one finger, tap with two fingers. The pointer moves to where you tap |
-| Drag, scroll | Drag with one finger, drag with two fingers |
+| Move the pointer | Move one finger. The pointer stays visible above and to the left of it |
+| Click, right-click | Tap with one finger, tap with two fingers. In the place where you just moved the pointer, this clicks at the pointer; anywhere else, where you tap |
+| Select text, or move windows and files | Tap, then touch again right away and drag |
+| Scroll | Move two fingers |
 | See all windows (Mission Control), or the current app's windows | Swipe up or down with three fingers |
 | Switch between desktops | Swipe left or right with three fingers |
 | Type, or use ⌘ ⌥ ⌃ ⇥ ⎋, the arrow keys and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |

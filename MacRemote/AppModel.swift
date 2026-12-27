@@ -25,6 +25,8 @@ final class AppModel {
     private var gateway: Gateway?
 
     var isOn: Bool { gateway != nil }
+    /// A device that was added before can use the address alone.
+    var canReconnect: Bool { isOn && !devices.devices.isEmpty }
 
     init() {
         if let data = try? Data(contentsOf: Self.devicesFile),

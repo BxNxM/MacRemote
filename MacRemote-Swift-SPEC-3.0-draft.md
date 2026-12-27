@@ -14,13 +14,13 @@ Minimum: macOS 14, on a patched release (section 6).
 
 ### 2. Behavior
 - **Main window:** On/Off, the devices with their state, and Add a Device, which opens the setup steps as a sheet. The app has a Dock icon. Closing the window keeps it running in the menu bar.
-- **Menu bar:** the same switch and devices for quick control, Add a Device and Open MacRemote, which lead to the window, and Quit.
+- **Menu bar:** the same switch and devices for quick control, Reconnect, Add a Device and Open MacRemote, which lead to the window, and Quit.
 - **Both:** a problem is shown with a button to the setting that fixes it. The toggle is disabled while a change is in progress.
 - **Add a Device, steps 1 and 2:** AirDrop the certificate, then install and trust it on the phone. Once per device; both can be skipped, and are not needed for Tailscale.
 - **Add a Device, step 3:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
 - **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
-- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. One finger clicks and drags; two fingers right-click and scroll. Three-finger swipes press Control and an arrow key, the macOS shortcuts for Mission Control and switching desktops, because VNC cannot send trackpad gestures. The pointer moves to where the finger is. If the Mac sends no pointer image, `pointer.js` provides an arrow.
-- **Later connections:** open the bookmark. If Safari has cleared its storage, add the device again.
+- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. One finger moves the pointer, which stays beside the finger so that it is visible, and a tap clicks. A tap followed at once by a drag holds the button. Two fingers right-click and scroll. `finger.js` does this with ordinary mouse events, because noVNC itself holds the button while one finger moves. Three-finger swipes press Control and an arrow key, the macOS shortcuts for Mission Control and switching desktops, because VNC cannot send trackpad gestures. If the Mac sends no pointer image, `pointer.js` provides an arrow.
+- **Later connections:** open the bookmark, or scan the code under Reconnect. That code holds only the address, so it can be shown at any time: a device that was not added cannot use it. If Safari has cleared its storage, add the device again.
 - **Login:** noVNC asks for the macOS user name and password every time. MacRemote does not store them. The form is marked up so that Safari can fill it from the Passwords app with Face ID or Touch ID.
 - **One session:** a new authorized connection replaces the old one, so a dropped phone can always reconnect.
 - **Off:** closes the listener and the active session. It does not turn off macOS Screen Sharing, because macOS has no supported way for an app to do that. While MacRemote is off and Screen Sharing is on, the window and the menu say so, with a link to its settings.
@@ -196,6 +196,7 @@ MacRemote/
     style.css             # the look, on top of noVNC's styles
     main.js               # device key and fixed settings
     arrows.js             # arrow keys and three-finger swipes
+    finger.js             # moving the pointer with one finger
     pointer.js            # the pointer, if the Mac sends none
     novnc/                # pinned release, unmodified
   .github/workflows/test.yml  # runs the tests on GitHub
@@ -212,7 +213,7 @@ In the app's container, at `~/Library/Containers/local.macremote.MacRemote/Data/
 - **Device tests:** an unknown key, a used, replaced or cancelled code, a removed device, a wrong or missing Origin, and a wrong path are all rejected.
 - **Gateway tests:** the real server with its real certificate, in front of a fake Screen Sharing.
 - **Certificate tests:** renewing and renaming change the server certificate but not the CA.
-- **Page tests:** `main.js` with a fake browser: pairing, reconnecting, a dead code and three-finger swipes.
+- **Page tests:** `main.js` with a fake browser: pairing, reconnecting, a dead code, moving the pointer and three-finger swipes.
 - **Bridge tests against a mock server:** bytes match in both directions, a slow client does not grow memory, and closing either side closes both.
 - **Without Tailscale installed:** setup, connecting and reconnecting all work on the LAN.
 - **Rejected requests** never open a connection to port 5900.

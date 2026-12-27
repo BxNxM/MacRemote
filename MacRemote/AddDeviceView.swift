@@ -79,30 +79,12 @@ private struct ScanStep: View {
     let model: AppModel
     @Binding var step: AddDeviceView.Step
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("externalAddress") private var externalAddress = ""
-    @State private var isExternal = false
     @State private var code = ""
 
     var body: some View {
         StepHeader(step: .scan, title: "Scan to connect")
-        Picker("Network", selection: $isExternal) {
-            Text("Home").tag(false)
-            Text("Tailscale").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        if isExternal {
-            TextField("mac.tailnet.ts.net", text: $externalAddress).textFieldStyle(.roundedBorder)
-        }
         VStack(spacing: 8) {
-            if !address.isEmpty, !code.isEmpty, let image = qrCode("https://\(address)/#\(code)") {
-                image.interpolation(.none).resizable().scaledToFit()
-                    .frame(width: 180)
-                    .padding(10)
-                    .background(.white, in: .rect(cornerRadius: 12))
-                    .accessibilityLabel("Connection code")
-                Text(address).font(.callout.monospaced()).textSelection(.enabled)
-            }
+            if !code.isEmpty { AddressCode(model: model, secret: "#" + code) }
             Text("Scan with the device's camera, then log in with your Mac user name and password.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -121,6 +103,57 @@ private struct ScanStep: View {
             Button("Back") { step = .trust }
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+        }
+    }
+}
+
+/// For a device that was added before: the address alone is enough, so it can be shown at any time.
+struct ReconnectView: View {
+    let model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Reconnect").font(.title3.bold())
+            AddressCode(model: model)
+            Text("Scan with a device that you added before, then log in with your Mac user name and password.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+        .frame(width: 380)
+    }
+}
+
+/// The address of this Mac as a QR code, at home or through Tailscale.
+private struct AddressCode: View {
+    let model: AppModel
+    /// Only in the code, never in the visible address.
+    var secret = ""
+    @AppStorage("externalAddress") private var externalAddress = ""
+    @State private var isExternal = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Picker("Network", selection: $isExternal) {
+                Text("Home").tag(false)
+                Text("Tailscale").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if isExternal {
+                TextField("mac.tailnet.ts.net", text: $externalAddress).textFieldStyle(.roundedBorder)
+            }
+            if !address.isEmpty, let image = qrCode("https://\(address)/\(secret)") {
+                image.interpolation(.none).resizable().scaledToFit()
+                    .frame(width: 180)
+                    .padding(10)
+                    .background(.white, in: .rect(cornerRadius: 12))
+                    .accessibilityLabel("Connection code")
+                Text(verbatim: "https://" + address).font(.callout.monospaced()).textSelection(.enabled)
+            }
         }
     }
 

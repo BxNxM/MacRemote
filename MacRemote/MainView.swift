@@ -5,7 +5,12 @@ struct MainView: View {
     static let windowID = "main"
 
     let model: AppModel
-    @Binding var isAddingDevice: Bool
+    @Binding var sheet: Sheet?
+
+    enum Sheet: Identifiable {
+        case addDevice, reconnect
+        var id: Self { self }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,10 +28,15 @@ struct MainView: View {
         }
         .frame(width: 460)
         .checksScreenSharing(model)
-        .sheet(isPresented: $isAddingDevice) { AddDeviceView(model: model) }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .addDevice: AddDeviceView(model: model)
+            case .reconnect: ReconnectView(model: model)
+            }
+        }
         .onChange(of: model.state) {
-            // The new device is connected, or adding it is no longer possible.
-            if model.state != .ready { isAddingDevice = false }
+            // The device is connected, or connecting is no longer possible.
+            if model.state != .ready { sheet = nil }
         }
     }
 
@@ -64,7 +74,10 @@ struct MainView: View {
         HStack {
             ScreenSharingReminder(model: model)
             Spacer()
-            Button("Add a Device", systemImage: "plus") { isAddingDevice = true }
+            if model.canReconnect {
+                Button("Reconnect", systemImage: "qrcode") { sheet = .reconnect }
+            }
+            Button("Add a Device", systemImage: "plus") { sheet = .addDevice }
                 .buttonStyle(.borderedProminent)
                 .disabled(!model.isOn)
         }
