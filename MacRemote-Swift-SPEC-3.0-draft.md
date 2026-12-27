@@ -197,6 +197,7 @@ MacRemote/
     main.js               # device key and fixed settings
     pointer.js            # the pointer, if the Mac sends none
     novnc/                # pinned release, unmodified
+  .github/workflows/test.yml  # runs the tests on GitHub
   Makefile
   README.md
   THIRD_PARTY_NOTICES.md

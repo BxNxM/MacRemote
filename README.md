@@ -98,7 +98,7 @@ Do not share `server.pem` or `authority.key`. `MacRemote Certificate.crt` is pub
 
 ## For developers
 
-Press **⌘U** in Xcode to run the tests. The design and security decisions are in [the specification](MacRemote-Swift-SPEC-3.0-draft.md).
+Press **⌘U** in Xcode to run the tests, or run `make test`. GitHub runs them for every pull request and every push to `main`. The design and security decisions are in [the specification](MacRemote-Swift-SPEC-3.0-draft.md).
 
 | Part | What it does |
 |---|---|
