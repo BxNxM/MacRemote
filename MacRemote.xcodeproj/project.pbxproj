@@ -1,0 +1,509 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4D5200000000000000000019 /* MacRemoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000001 /* MacRemoteApp.swift */; };
+		4D520000000000000000001A /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000002 /* AppModel.swift */; };
+		4D520000000000000000001B /* Gateway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000003 /* Gateway.swift */; };
+		4D520000000000000000001C /* Devices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000004 /* Devices.swift */; };
+		4D520000000000000000001D /* VNCBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000005 /* VNCBridge.swift */; };
+		4D520000000000000000001F /* NIOCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000014 /* NIOCore */; };
+		4D5200000000000000000020 /* NIOPosix in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000015 /* NIOPosix */; };
+		4D5200000000000000000021 /* NIOHTTP1 in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000016 /* NIOHTTP1 */; };
+		4D5200000000000000000022 /* NIOWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000017 /* NIOWebSocket */; };
+		4D5200000000000000000023 /* NIOSSL in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000018 /* NIOSSL */; };
+		4D5200000000000000000025 /* Web in Resources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000008 /* Web */; };
+		4D5200000000000000000031 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000002 /* AppModel.swift */; };
+		4D5200000000000000000032 /* Gateway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000003 /* Gateway.swift */; };
+		4D5200000000000000000033 /* Devices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000004 /* Devices.swift */; };
+		4D5200000000000000000034 /* VNCBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000005 /* VNCBridge.swift */; };
+		4D5200000000000000000035 /* DevicesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000006 /* DevicesTests.swift */; };
+		4D5200000000000000000036 /* VNCBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000007 /* VNCBridgeTests.swift */; };
+		4D5200000000000000000038 /* NIOCore in Frameworks */ = {isa = PBXBuildFile; productRef = 4D520000000000000000002B /* NIOCore */; };
+		4D5200000000000000000039 /* NIOPosix in Frameworks */ = {isa = PBXBuildFile; productRef = 4D520000000000000000002C /* NIOPosix */; };
+		4D520000000000000000003A /* NIOHTTP1 in Frameworks */ = {isa = PBXBuildFile; productRef = 4D520000000000000000002D /* NIOHTTP1 */; };
+		4D520000000000000000003B /* NIOWebSocket in Frameworks */ = {isa = PBXBuildFile; productRef = 4D520000000000000000002E /* NIOWebSocket */; };
+		4D520000000000000000003C /* NIOSSL in Frameworks */ = {isa = PBXBuildFile; productRef = 4D520000000000000000002F /* NIOSSL */; };
+		4D520000000000000000003D /* NIOEmbedded in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000030 /* NIOEmbedded */; };
+		4D52000000000000000000B1 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A1 /* Identity.swift */; };
+		4D52000000000000000000B2 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A2 /* AddDeviceView.swift */; };
+		4D52000000000000000000B3 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A1 /* Identity.swift */; };
+		4D52000000000000000000B4 /* GatewayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A3 /* GatewayTests.swift */; };
+		4D52000000000000000000B5 /* X509 in Frameworks */ = {isa = PBXBuildFile; productRef = 4D52000000000000000000C2 /* X509 */; };
+		4D52000000000000000000B6 /* X509 in Frameworks */ = {isa = PBXBuildFile; productRef = 4D52000000000000000000C3 /* X509 */; };
+		4D52000000000000000000B7 /* NIOConcurrencyHelpers in Frameworks */ = {isa = PBXBuildFile; productRef = 4D52000000000000000000C4 /* NIOConcurrencyHelpers */; };
+		4D52000000000000000000D2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000D1 /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4D5200000000000000000001 /* MacRemoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacRemoteApp.swift; sourceTree = "<group>"; };
+		4D5200000000000000000002 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		4D5200000000000000000003 /* Gateway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Gateway.swift; sourceTree = "<group>"; };
+		4D5200000000000000000004 /* Devices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Devices.swift; sourceTree = "<group>"; };
+		4D5200000000000000000005 /* VNCBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VNCBridge.swift; sourceTree = "<group>"; };
+		4D5200000000000000000006 /* DevicesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevicesTests.swift; sourceTree = "<group>"; };
+		4D5200000000000000000007 /* VNCBridgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VNCBridgeTests.swift; sourceTree = "<group>"; };
+		4D5200000000000000000008 /* Web */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Web; sourceTree = "<group>"; };
+		4D520000000000000000000A /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		4D520000000000000000000B /* MacRemote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacRemote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D520000000000000000000C /* MacRemoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacRemoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D52000000000000000000F2 /* MacRemote.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacRemote.entitlements; sourceTree = "<group>"; };
+		4D52000000000000000000A1 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
+		4D52000000000000000000A2 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
+		4D52000000000000000000A3 /* GatewayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayTests.swift; sourceTree = "<group>"; };
+		4D52000000000000000000D1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4D5200000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D520000000000000000001F /* NIOCore in Frameworks */,
+				4D5200000000000000000020 /* NIOPosix in Frameworks */,
+				4D5200000000000000000021 /* NIOHTTP1 in Frameworks */,
+				4D5200000000000000000022 /* NIOWebSocket in Frameworks */,
+				4D5200000000000000000023 /* NIOSSL in Frameworks */,
+				4D52000000000000000000B5 /* X509 in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D520000000000000000003E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D5200000000000000000038 /* NIOCore in Frameworks */,
+				4D5200000000000000000039 /* NIOPosix in Frameworks */,
+				4D520000000000000000003A /* NIOHTTP1 in Frameworks */,
+				4D520000000000000000003B /* NIOWebSocket in Frameworks */,
+				4D520000000000000000003C /* NIOSSL in Frameworks */,
+				4D520000000000000000003D /* NIOEmbedded in Frameworks */,
+				4D52000000000000000000B6 /* X509 in Frameworks */,
+				4D52000000000000000000B7 /* NIOConcurrencyHelpers in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4D520000000000000000000D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4D520000000000000000000B /* MacRemote.app */,
+				4D520000000000000000000C /* MacRemoteTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4D520000000000000000000E /* MacRemote */ = {
+			isa = PBXGroup;
+			children = (
+				4D5200000000000000000001 /* MacRemoteApp.swift */,
+				4D52000000000000000000A2 /* AddDeviceView.swift */,
+				4D5200000000000000000002 /* AppModel.swift */,
+				4D5200000000000000000003 /* Gateway.swift */,
+				4D5200000000000000000004 /* Devices.swift */,
+				4D52000000000000000000A1 /* Identity.swift */,
+				4D5200000000000000000005 /* VNCBridge.swift */,
+				4D52000000000000000000D1 /* Assets.xcassets */,
+				4D52000000000000000000F2 /* MacRemote.entitlements */,
+			);
+			path = MacRemote;
+			sourceTree = "<group>";
+		};
+		4D520000000000000000000F /* MacRemoteTests */ = {
+			isa = PBXGroup;
+			children = (
+				4D5200000000000000000006 /* DevicesTests.swift */,
+				4D52000000000000000000A3 /* GatewayTests.swift */,
+				4D5200000000000000000007 /* VNCBridgeTests.swift */,
+			);
+			path = MacRemoteTests;
+			sourceTree = "<group>";
+		};
+		4D5200000000000000000011 = {
+			isa = PBXGroup;
+			children = (
+				4D520000000000000000000A /* README.md */,
+				4D520000000000000000000E /* MacRemote */,
+				4D520000000000000000000F /* MacRemoteTests */,
+				4D5200000000000000000008 /* Web */,
+				4D520000000000000000000D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4D520000000000000000002A /* MacRemote */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D5200000000000000000029 /* Build configuration list for PBXNativeTarget "MacRemote" */;
+			buildPhases = (
+				4D520000000000000000001E /* Sources */,
+				4D5200000000000000000024 /* Frameworks */,
+				4D5200000000000000000026 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacRemote;
+			packageProductDependencies = (
+				4D5200000000000000000014 /* NIOCore */,
+				4D5200000000000000000015 /* NIOPosix */,
+				4D5200000000000000000016 /* NIOHTTP1 */,
+				4D5200000000000000000017 /* NIOWebSocket */,
+				4D5200000000000000000018 /* NIOSSL */,
+				4D52000000000000000000C2 /* X509 */,
+			);
+			productName = MacRemote;
+			productReference = 4D520000000000000000000B /* MacRemote.app */;
+			productType = "com.apple.product-type.application";
+		};
+		4D5200000000000000000042 /* MacRemoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D5200000000000000000041 /* Build configuration list for PBXNativeTarget "MacRemoteTests" */;
+			buildPhases = (
+				4D5200000000000000000037 /* Sources */,
+				4D520000000000000000003E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacRemoteTests;
+			packageProductDependencies = (
+				4D520000000000000000002B /* NIOCore */,
+				4D520000000000000000002C /* NIOPosix */,
+				4D520000000000000000002D /* NIOHTTP1 */,
+				4D520000000000000000002E /* NIOWebSocket */,
+				4D520000000000000000002F /* NIOSSL */,
+				4D5200000000000000000030 /* NIOEmbedded */,
+				4D52000000000000000000C3 /* X509 */,
+				4D52000000000000000000C4 /* NIOConcurrencyHelpers */,
+			);
+			productName = MacRemoteTests;
+			productReference = 4D520000000000000000000C /* MacRemoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4D5200000000000000000046 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 4D5200000000000000000045 /* Build configuration list for PBXProject "MacRemote" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4D5200000000000000000011;
+			packageReferences = (
+				4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */,
+				4D5200000000000000000013 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */,
+				4D52000000000000000000C1 /* XCRemoteSwiftPackageReference "swift-certificates" */,
+			);
+			productRefGroup = 4D520000000000000000000D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4D520000000000000000002A /* MacRemote */,
+				4D5200000000000000000042 /* MacRemoteTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4D5200000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D5200000000000000000025 /* Web in Resources */,
+				4D52000000000000000000D2 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4D520000000000000000001E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D5200000000000000000019 /* MacRemoteApp.swift in Sources */,
+				4D52000000000000000000B2 /* AddDeviceView.swift in Sources */,
+				4D52000000000000000000B1 /* Identity.swift in Sources */,
+				4D520000000000000000001A /* AppModel.swift in Sources */,
+				4D520000000000000000001B /* Gateway.swift in Sources */,
+				4D520000000000000000001C /* Devices.swift in Sources */,
+				4D520000000000000000001D /* VNCBridge.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4D5200000000000000000037 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D5200000000000000000031 /* AppModel.swift in Sources */,
+				4D5200000000000000000032 /* Gateway.swift in Sources */,
+				4D5200000000000000000033 /* Devices.swift in Sources */,
+				4D5200000000000000000034 /* VNCBridge.swift in Sources */,
+				4D5200000000000000000035 /* DevicesTests.swift in Sources */,
+				4D52000000000000000000B3 /* Identity.swift in Sources */,
+				4D52000000000000000000B4 /* GatewayTests.swift in Sources */,
+				4D5200000000000000000036 /* VNCBridgeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4D5200000000000000000027 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = MacRemote/MacRemote.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6GULQ3F5HU;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.macremote.MacRemote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		4D5200000000000000000028 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = MacRemote/MacRemote.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6GULQ3F5HU;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.macremote.MacRemote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		4D520000000000000000003F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.macremote.MacRemoteTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		4D5200000000000000000040 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.macremote.MacRemoteTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		4D5200000000000000000043 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4D5200000000000000000044 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4D5200000000000000000029 /* Build configuration list for PBXNativeTarget "MacRemote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D5200000000000000000027 /* Debug */,
+				4D5200000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D5200000000000000000041 /* Build configuration list for PBXNativeTarget "MacRemoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D520000000000000000003F /* Debug */,
+				4D5200000000000000000040 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4D5200000000000000000045 /* Build configuration list for PBXProject "MacRemote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D5200000000000000000043 /* Debug */,
+				4D5200000000000000000044 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-nio.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.106.0;
+			};
+		};
+		4D5200000000000000000013 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-nio-ssl.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.37.0;
+			};
+		};
+		4D52000000000000000000C1 /* XCRemoteSwiftPackageReference "swift-certificates" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-certificates.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.19.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4D5200000000000000000014 /* NIOCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOCore;
+		};
+		4D5200000000000000000015 /* NIOPosix */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOPosix;
+		};
+		4D5200000000000000000016 /* NIOHTTP1 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOHTTP1;
+		};
+		4D5200000000000000000017 /* NIOWebSocket */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOWebSocket;
+		};
+		4D5200000000000000000018 /* NIOSSL */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000013 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */;
+			productName = NIOSSL;
+		};
+		4D520000000000000000002B /* NIOCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOCore;
+		};
+		4D520000000000000000002C /* NIOPosix */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOPosix;
+		};
+		4D520000000000000000002D /* NIOHTTP1 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOHTTP1;
+		};
+		4D520000000000000000002E /* NIOWebSocket */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOWebSocket;
+		};
+		4D520000000000000000002F /* NIOSSL */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000013 /* XCRemoteSwiftPackageReference "swift-nio-ssl" */;
+			productName = NIOSSL;
+		};
+		4D5200000000000000000030 /* NIOEmbedded */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOEmbedded;
+		};
+		4D52000000000000000000C2 /* X509 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D52000000000000000000C1 /* XCRemoteSwiftPackageReference "swift-certificates" */;
+			productName = X509;
+		};
+		4D52000000000000000000C3 /* X509 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D52000000000000000000C1 /* XCRemoteSwiftPackageReference "swift-certificates" */;
+			productName = X509;
+		};
+		4D52000000000000000000C4 /* NIOConcurrencyHelpers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D5200000000000000000012 /* XCRemoteSwiftPackageReference "swift-nio" */;
+			productName = NIOConcurrencyHelpers;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4D5200000000000000000046 /* Project object */;
+}

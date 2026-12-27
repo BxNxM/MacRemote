@@ -1,0 +1,116 @@
+/* A plain, modern look for noVNC's interface. Loaded after its own styles. */
+
+:root {
+    --novnc-blue: #0a84ff;
+    --novnc-lightblue: #0a84ff;
+    --novnc-darkblue: #48484a;
+    --novnc-lightgrey: #5a5a5c;
+    --surface: #38383a;
+    font-family: system-ui, sans-serif;
+    color-scheme: dark;
+}
+
+body, #noVNC_container {
+    background-color: rgb(40 40 40);  /* the same as around the remote screen */
+    border-radius: 0;
+}
+
+/* Not useful on a Mac, or noVNC branding. */
+.noVNC_logo, .noVNC_logo + hr, #noVNC_send_ctrl_alt_del_button {
+    display: none !important;
+}
+
+#noVNC_control_bar, .noVNC_panel {
+    background: var(--surface);
+    color: #fff;
+    border: none;
+}
+#noVNC_control_bar.noVNC_open, #noVNC_control_bar.noVNC_open::before,
+#noVNC_control_bar_handle, .noVNC_panel {
+    box-shadow: 0 8px 30px rgb(0 0 0 / 35%);
+}
+#noVNC_control_bar.noVNC_open::before {
+    box-shadow: none;
+}
+#noVNC_control_bar .noVNC_button {
+    padding: 8px;
+    border-color: transparent;
+    border-radius: 10px;
+}
+#noVNC_control_bar .noVNC_button.noVNC_selected {
+    border-color: transparent;
+    background-color: var(--novnc-blue);
+}
+
+.noVNC_panel {
+    padding: 20px;
+    border-radius: 18px;
+}
+.noVNC_panel .noVNC_heading {
+    padding: 0;
+    background: none;
+    font-size: 1.25rem;
+}
+.noVNC_panel input, .noVNC_panel textarea, .noVNC_panel select {
+    border-radius: 10px;
+}
+#noVNC_credentials_dlg {
+    width: 300px;
+}
+#noVNC_credentials_dlg input {
+    box-sizing: border-box;
+    width: 100%;
+}
+#noVNC_credentials_dlg label {
+    margin: 0 0 4px;
+}
+
+/* The login card already says what to do. */
+#noVNC_status.noVNC_status_warn {
+    display: none;
+}
+
+/* One clear action per screen. */
+#noVNC_credentials_button, #noVNC_connect_button {
+    width: 100%;
+    padding: 10px 28px;
+    border-radius: 12px;
+    border: none;
+    background-color: var(--novnc-blue);
+    color: #fff;
+    font-weight: 600;
+}
+#noVNC_connect_dlg div {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* Covers noVNC when there is nothing to connect to. */
+.macremote_message {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    background: rgb(40 40 40);
+    color: #fff;
+    text-align: center;
+}
+.macremote_message p {
+    max-width: 20rem;
+    line-height: 1.4;
+}
+.macremote_message button {
+    padding: 10px 28px;
+    border-radius: 12px;
+    border: none;
+    background-color: var(--novnc-blue);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+}
