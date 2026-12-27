@@ -2,7 +2,7 @@
 ## Technical and Product Specification · 3.0 draft
 
 ### 1. Goal and principles
-Control a Mac from Safari on an iPhone or iPad, using a small menu bar app and the Screen Sharing service built into macOS.
+Control a Mac from Safari on an iPhone or iPad, using a small Mac app and the Screen Sharing service built into macOS.
 
 - **LAN first.** Everything works on the local network, with no account or external service.
 - **Tailscale is optional.** It only adds access from outside. The app contains no Tailscale code.
@@ -13,7 +13,9 @@ Control a Mac from Safari on an iPhone or iPad, using a small menu bar app and t
 Minimum: macOS 14, on a patched release (section 6).
 
 ### 2. Behavior
-- **Menu:** On/Off, the devices with their state, Add a Device, Quit. A problem is shown with a button to the setting that fixes it. The toggle is disabled while a change is in progress.
+- **Main window:** On/Off, the devices with their state, and Add a Device, which opens the setup steps as a sheet. The app has a Dock icon. Closing the window keeps it running in the menu bar.
+- **Menu bar:** the same switch and devices for quick control, Add a Device and Open MacRemote, which lead to the window, and Quit.
+- **Both:** a problem is shown with a button to the setting that fixes it. The toggle is disabled while a change is in progress.
 - **Add a Device, step 1:** AirDrop the certificate, then install and trust it on the phone. Not needed for Tailscale.
 - **Add a Device, step 2:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
 - **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
@@ -33,7 +35,7 @@ flowchart LR
   end
   subgraph mac["Mac"]
     subgraph app["MacRemote.app"]
-      ui["MacRemoteApp"] --> model["AppModel"]
+      ui["Window and menu bar"] --> model["AppModel"]
       model --> gateway["Gateway"]
       model --> identity["Identity"]
       model --> devices["Devices"]
@@ -53,7 +55,8 @@ flowchart LR
 
 | File | Responsibility |
 |---|---|
-| `MacRemoteApp.swift`, `AddDeviceView.swift` | Menu bar UI and the two setup steps |
+| `MacRemoteApp.swift` | App start and the menu bar control |
+| `MainView.swift`, `AddDeviceView.swift` | Main window and the two setup steps |
 | `AppModel.swift` | On/off state, macOS version check, saved devices |
 | `Identity.swift` | Makes and renews the certificate |
 | `Devices.swift` | Pure logic: may this upgrade request connect, and as which device? |
@@ -168,6 +171,7 @@ MacRemote/
   MacRemote.xcodeproj
   MacRemote/
     MacRemoteApp.swift
+    MainView.swift
     AddDeviceView.swift
     AppModel.swift
     Identity.swift
@@ -207,7 +211,7 @@ In `Application Support/MacRemote/` inside the app's container: `MacRemote Certi
 1. **Spike, no Swift:** noVNC, an off-the-shelf bridge and a test certificate on a real iPhone. Confirm Safari accepts the certificate for both HTTPS and WSS, and that macOS login works. Test with temporary settings and switch it off afterwards, because it has no device check.
 2. `Devices`, `Identity` and `VNCBridge`, with tests.
 3. `Gateway` and the web page.
-4. Menu bar UI and QR code.
+4. Main window, menu bar control and QR code.
 5. Optional: check the Tailscale path, including that Serve keeps the original `Host` header.
 6. Signing, Hardened Runtime and notarization, only if the app will be distributed.
 

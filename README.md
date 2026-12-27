@@ -1,6 +1,6 @@
 # MacRemote
 
-Use your Mac from Safari on an iPhone or iPad. Turn it on in the menu bar, scan a code, and log in. There is no app to install on the phone, and no script to run on the Mac.
+Use your Mac from Safari on an iPhone or iPad. Switch it on, scan a code, and log in. There is no app to install on the phone, and no script to run on the Mac.
 
 It works on your home network by itself. [Tailscale](https://tailscale.com) is optional, for reaching your Mac when you are away.
 
@@ -26,9 +26,9 @@ A device needs to be on that list, and you still log in with your macOS user nam
 
 ## Set up
 
-1. **Build the app.** Run `make build`, move `dist/MacRemote.app` to your Applications folder, and open it. Or open `MacRemote.xcodeproj` in Xcode and press **Run**. A display icon appears in the menu bar.
+1. **Build the app.** Run `make build`, move `dist/MacRemote.app` to your Applications folder, and open it. Or open `MacRemote.xcodeproj` in Xcode and press **Run**. Its window opens, and a display icon appears in the menu bar for quick control.
 2. **Switch it on.** If Screen Sharing is off, MacRemote offers a button to its settings. Allow only the users who need it, and leave the VNC password option off.
-3. **Choose Add a Device** and follow the two steps:
+3. **Choose Add a Device** in the window and follow the two steps:
    - **Trust this Mac.** Send the certificate with AirDrop, install it in Settings on the phone, and switch it on under **General > About > Certificate Trust Settings**.
    - **Scan to connect.** Scan the code with the phone's camera, and log in with your macOS user name and password.
 
@@ -41,11 +41,11 @@ Bookmark the page on the phone. Next time, open the bookmark and log in.
 | To do this | Do this |
 |---|---|
 | Type, or use modifier keys and the clipboard | Open the toolbar at the edge of the phone's screen |
-| See who is connected | Click the MacRemote icon; it also changes while a device is connected |
+| See who is connected | Open the window, or click the menu bar icon; the icon also changes while a device is connected |
 | End a session | **Disconnect**, next to the device. It may connect again |
 | Lock a device out, for example if it is lost | **⋯ > Remove**, next to the device |
 | Switch to another device | Connect with it; it replaces the first one |
-| Stop all access through MacRemote | Switch it off |
+| Stop all access through MacRemote | Switch it off, or quit it. Closing the window keeps it running in the menu bar |
 
 ## Away from home (optional)
 
@@ -85,7 +85,8 @@ Press **⌘U** in Xcode to run the tests. The design and security decisions are 
 
 | Part | What it does |
 |---|---|
-| `MacRemoteApp.swift`, `AddDeviceView.swift` | Menu bar interface and the two setup steps |
+| `MacRemoteApp.swift` | App start and the menu bar control |
+| `MainView.swift`, `AddDeviceView.swift` | Main window and the two setup steps |
 | `AppModel.swift` | On/off state, startup checks, saved devices |
 | `Identity.swift` | Makes and renews the certificate |
 | `Devices.swift` | Decides who may connect |

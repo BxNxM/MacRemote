@@ -32,6 +32,7 @@
 		4D520000000000000000003D /* NIOEmbedded in Frameworks */ = {isa = PBXBuildFile; productRef = 4D5200000000000000000030 /* NIOEmbedded */; };
 		4D52000000000000000000B1 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A1 /* Identity.swift */; };
 		4D52000000000000000000B2 /* AddDeviceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A2 /* AddDeviceView.swift */; };
+		4D52000000000000000000B8 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A4 /* MainView.swift */; };
 		4D52000000000000000000B3 /* Identity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A1 /* Identity.swift */; };
 		4D52000000000000000000B4 /* GatewayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A3 /* GatewayTests.swift */; };
 		4D52000000000000000000B5 /* X509 in Frameworks */ = {isa = PBXBuildFile; productRef = 4D52000000000000000000C2 /* X509 */; };
@@ -55,6 +56,7 @@
 		4D52000000000000000000F2 /* MacRemote.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MacRemote.entitlements; sourceTree = "<group>"; };
 		4D52000000000000000000A1 /* Identity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Identity.swift; sourceTree = "<group>"; };
 		4D52000000000000000000A2 /* AddDeviceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddDeviceView.swift; sourceTree = "<group>"; };
+		4D52000000000000000000A4 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		4D52000000000000000000A3 /* GatewayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayTests.swift; sourceTree = "<group>"; };
 		4D52000000000000000000D1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -105,6 +107,7 @@
 			children = (
 				4D5200000000000000000001 /* MacRemoteApp.swift */,
 				4D52000000000000000000A2 /* AddDeviceView.swift */,
+				4D52000000000000000000A4 /* MainView.swift */,
 				4D5200000000000000000002 /* AppModel.swift */,
 				4D5200000000000000000003 /* Gateway.swift */,
 				4D5200000000000000000004 /* Devices.swift */,
@@ -243,6 +246,7 @@
 			files = (
 				4D5200000000000000000019 /* MacRemoteApp.swift in Sources */,
 				4D52000000000000000000B2 /* AddDeviceView.swift in Sources */,
+				4D52000000000000000000B8 /* MainView.swift in Sources */,
 				4D52000000000000000000B1 /* Identity.swift in Sources */,
 				4D520000000000000000001A /* AppModel.swift in Sources */,
 				4D520000000000000000001B /* Gateway.swift in Sources */,
@@ -280,7 +284,6 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 6GULQ3F5HU;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -303,7 +306,6 @@
 				DEVELOPMENT_TEAM = 6GULQ3F5HU;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

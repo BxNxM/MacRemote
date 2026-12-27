@@ -1,10 +1,30 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// Step 1: the phone learns to trust this Mac.
-struct CertificateStep: View {
+/// The two setup steps, shown as a sheet on the main window.
+struct AddDeviceView: View {
     let model: AppModel
-    @Binding var page: MenuPage
+    @State private var showsCode = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if showsCode {
+                CodeStep(model: model, showsCode: $showsCode)
+            } else {
+                CertificateStep(model: model, showsCode: $showsCode)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+        .frame(width: 360)
+    }
+}
+
+/// Step 1: the phone learns to trust this Mac.
+private struct CertificateStep: View {
+    let model: AppModel
+    @Binding var showsCode: Bool
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         StepHeader(number: 1, title: "Trust this Mac")
@@ -21,9 +41,9 @@ struct CertificateStep: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         HStack {
-            Button("Cancel") { page = .devices }
+            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
             Spacer()
-            Button("Continue") { page = .code }.keyboardShortcut(.defaultAction)
+            Button("Continue") { showsCode = true }.keyboardShortcut(.defaultAction)
         }
         Text("You can skip this if the device already trusts this Mac, or if you only use Tailscale.")
             .font(.caption).foregroundStyle(.secondary)
@@ -40,9 +60,10 @@ struct CertificateStep: View {
 }
 
 /// Step 2: a code that adds one device.
-struct CodeStep: View {
+private struct CodeStep: View {
     let model: AppModel
-    @Binding var page: MenuPage
+    @Binding var showsCode: Bool
+    @Environment(\.dismiss) private var dismiss
     @AppStorage("externalAddress") private var externalAddress = ""
     @State private var isExternal = false
     @State private var code = ""
@@ -82,9 +103,9 @@ struct CodeStep: View {
             model.cancelCode()
         }
         HStack {
-            Button("Back") { page = .certificate }
+            Button("Back") { showsCode = false }
             Spacer()
-            Button("Cancel") { page = .devices }
+            Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
         }
     }
 
