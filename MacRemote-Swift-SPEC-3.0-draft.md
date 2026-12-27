@@ -16,12 +16,12 @@ Minimum: macOS 14, on a patched release (section 6).
 - **Main window:** On/Off, the devices with their state, and Add a Device, which opens the setup steps as a sheet. The app has a Dock icon. Closing the window keeps it running in the menu bar.
 - **Menu bar:** the same switch and devices for quick control, Add a Device and Open MacRemote, which lead to the window, and Quit.
 - **Both:** a problem is shown with a button to the setting that fixes it. The toggle is disabled while a change is in progress.
-- **Add a Device, step 1:** AirDrop the certificate, then install and trust it on the phone. Not needed for Tailscale.
-- **Add a Device, step 2:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
+- **Add a Device, steps 1 and 2:** AirDrop the certificate, then install and trust it on the phone. Once per device; both can be skipped, and are not needed for Tailscale.
+- **Add a Device, step 3:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
 - **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
 - **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, modifier keys, clipboard and scaling.
 - **Later connections:** open the bookmark. If Safari has cleared its storage, add the device again.
-- **Login:** noVNC asks for the macOS user name and password every time. Neither side stores them.
+- **Login:** noVNC asks for the macOS user name and password every time. MacRemote does not store them. The form is marked up so that Safari can fill it from the Passwords app with Face ID or Touch ID.
 - **One session:** a new authorized connection replaces the old one, so a dropped phone can always reconnect.
 - **Off:** closes the listener and the active session. It does not turn off macOS Screen Sharing, and the UI says so.
 
@@ -56,9 +56,9 @@ flowchart LR
 | File | Responsibility |
 |---|---|
 | `MacRemoteApp.swift` | App start and the menu bar control |
-| `MainView.swift`, `AddDeviceView.swift` | Main window and the two setup steps |
+| `MainView.swift`, `AddDeviceView.swift` | Main window and the guided setup |
 | `AppModel.swift` | On/off state, macOS version check, saved devices |
-| `Identity.swift` | Makes and renews the certificate |
+| `Identity.swift` | Makes the certificate authority and renews the server certificate |
 | `Devices.swift` | Pure logic: may this upgrade request connect, and as which device? |
 | `Gateway.swift` | TLS listener, static files, WebSocket upgrade, the single session |
 | `VNCBridge.swift` | Byte relay with backpressure |
@@ -120,7 +120,13 @@ stateDiagram-v2
 `AppModel` is `@MainActor` and runs one change at a time. A new session that replaces an old one stays in Connected.
 
 ### 6. Security
-**TLS.** On first start the app creates a CA limited to this Mac's `.local` name and signs one server certificate with it. The CA private key exists only in memory during that step, so nothing remains that could sign for another site. The certificate lasts 825 days. The app replaces it 30 days before it expires or when the Mac's name changes, and the phone must then trust the new one.
+**TLS.** On first start the app creates a certificate authority (CA) that lasts 20 years, and the phone trusts it once. The CA signs a server certificate for this Mac's `.local` name, valid for 825 days, the longest iOS accepts. The app replaces the server certificate when less than a year is left or when the Mac's name changes. The phone does not notice, because the CA stays the same.
+
+The CA key must therefore stay on the Mac. It is limited in two ways:
+- A critical name constraint allows only names ending in `.local`, so it cannot vouch for a website. It is not limited to one name, so that renaming the Mac does not mean trusting it again. A program that could use the key could imitate other `.local` devices to phones that trust it.
+- The Secure Enclave creates and holds the key, so it cannot be copied to another computer. Macs without a Secure Enclave use a key file (mode 0600) in the app's container.
+
+A separate Bonjour name for MacRemote was rejected: it would need the Local Network permission.
 
 **Devices.** Each device makes its own 256-bit key. The Mac stores only its SHA-256 hash. A new device also needs the one-time code from the QR code: 128 random bits, kept in memory, replaced every 5 minutes, and dropped when it is used, when the step closes, or when MacRemote is switched off. noVNC sends both as WebSocket subprotocols: `["binary", "key.<device key>", "code.<code>"]`. `Web/main.js` adds them, because noVNC's interface has no setting for it. The server replies with `binary` only. The key never appears in a request URL, and because the browser does not attach it automatically, other sites cannot use it.
 
@@ -144,7 +150,7 @@ stateDiagram-v2
 | `network.server` | Accept phones on port 8443 |
 | `network.client` | Connect to Screen Sharing on `127.0.0.1:5900` |
 
-Its files are in its own sandbox container, which needs no entitlement. The app needs no Screen Recording, Accessibility or Full Disk Access permission, because Screen Sharing does that work.
+Its files are in its own sandbox container, which needs no entitlement, and neither does the Secure Enclave. Accepting connections does not need the Local Network permission. The app needs no Screen Recording, Accessibility or Full Disk Access permission, because Screen Sharing does that work.
 
 **macOS Screen Sharing.** It listens on port 5900 on every interface, and macOS has no setting to limit it to the Mac itself. Blocking the port needs root, and a sandboxed app cannot install a helper that has it. So this is an accepted risk, reduced by:
 - Refuse to start below macOS 14.8.9, 15.7.9 or 26.6.1 on those release lines. These fix CVE-2026-65400, an authentication bypass.
@@ -196,11 +202,12 @@ MacRemote/
 Swift packages: `swift-nio`, `swift-nio-ssl` and `swift-certificates`. Commit the `Package.resolved` file that Xcode creates, which pins their versions. No Node and no web build step.
 
 ### 9. Files
-In `Application Support/MacRemote/` inside the app's container: `MacRemote Certificate.crt` for the phone, `server.pem` with the server certificate and its key (mode 0600), and `devices.json`.
+In `Application Support/MacRemote/` inside the app's container: `MacRemote Certificate.crt` for the phone, `authority.key` with the CA key as protected by the Secure Enclave, `server.pem` with the server certificate and its key (both mode 0600), and `devices.json`.
 
 ### 10. Acceptance
 - **Device tests:** an unknown key, a used, replaced or cancelled code, a removed device, a wrong or missing Origin, and a wrong path are all rejected.
 - **Gateway tests:** the real server with its real certificate, in front of a fake Screen Sharing.
+- **Certificate tests:** renewing and renaming change the server certificate but not the CA.
 - **Bridge tests against a mock server:** bytes match in both directions, a slow client does not grow memory, and closing either side closes both.
 - **Without Tailscale installed:** setup, connecting and reconnecting all work on the LAN.
 - **Rejected requests** never open a connection to port 5900.
@@ -219,6 +226,7 @@ In `Application Support/MacRemote/` inside the app's container: `MacRemote Certi
 - https://github.com/novnc/noVNC
 - https://github.com/apple/swift-nio
 - https://github.com/apple/swift-nio-ssl
+- https://github.com/apple/swift-certificates
 - https://support.apple.com/102390 (trusting a certificate on iOS)
 - https://support.apple.com/103769 (iOS certificate requirements)
 - https://tailscale.com/docs/reference/tailscale-cli/serve

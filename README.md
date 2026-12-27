@@ -13,7 +13,7 @@ Safari on the phone ──HTTPS──▶ MacRemote ──▶ macOS Screen Sharin
 macOS already includes a screen sharing server. MacRemote adds what a phone needs to use it safely:
 
 - a web page with touch controls, based on [noVNC](https://github.com/novnc/noVNC)
-- encryption, using a certificate made on your Mac
+- encryption, using a certificate made on your Mac that each phone trusts once
 - a list of allowed devices, checked before anything reaches Screen Sharing
 
 A device needs to be on that list, and you still log in with your macOS user name and password.
@@ -21,22 +21,23 @@ A device needs to be on that list, and you still log in with your macOS user nam
 ## Requirements
 
 - A Mac on macOS 14.8.9, 15.7.9, 26.6.1 or later. Older releases have a serious Screen Sharing flaw (CVE-2026-65400), so MacRemote will not start on them.
-- Xcode 16.3 or later, to build the app.
+- Xcode 26 or later, to build the app.
 - An iPhone or iPad with a current version of Safari.
 
 ## Set up
 
 1. **Build the app.** Run `make build`, move `dist/MacRemote.app` to your Applications folder, and open it. Or open `MacRemote.xcodeproj` in Xcode and press **Run**. Its window opens, and a display icon appears in the menu bar for quick control.
 2. **Switch it on.** If Screen Sharing is off, MacRemote offers a button to its settings. Allow only the users who need it, and leave the VNC password option off.
-3. **Choose Add a Device** in the window and follow the two steps:
-   - **Trust this Mac.** Send the certificate with AirDrop, install it in Settings on the phone, and switch it on under **General > About > Certificate Trust Settings**.
+3. **Choose Add a Device** in the window and follow the three steps:
+   - **Send the certificate** to the phone with AirDrop.
+   - **Trust this Mac.** In Settings on the phone, install the certificate, then switch it on under **General > About > Certificate Trust Settings**.
    - **Scan to connect.** Scan the code with the phone's camera, and log in with your macOS user name and password.
 
-The certificate can only vouch for your Mac's own name, not for other websites.
+You trust the certificate once per phone. MacRemote renews what is behind it by itself, and renaming the Mac does not affect it. It only works for names on your home network that end in `.local`, never for websites.
 
 ## Use it
 
-Bookmark the page on the phone. Next time, open the bookmark and log in.
+Bookmark the page on the phone. Next time, open the bookmark and log in. If Safari offers to save the login, accept, and Face ID or Touch ID can fill it in from then on. You can also add it yourself in the Passwords app.
 
 | To do this | Do this |
 |---|---|
@@ -64,6 +65,7 @@ To stop it, run `tailscale serve --bg --https=443 off`. Do not use Tailscale Fun
 
 - **Each device has its own key.** It is made on the device, and the Mac keeps only a fingerprint of it.
 - **The code works once** and changes every 5 minutes. Do not show it to others.
+- **The certificate's key cannot leave your Mac.** The Secure Enclave protects it, on every Mac that has one.
 - **MacRemote has few permissions.** It runs in the macOS App Sandbox, without administrator rights. It can use the network and its own folder, and cannot read your other files.
 - **Never forward ports** on your router to MacRemote or Screen Sharing.
 - **Screen Sharing is a separate way in.** While it is on, other devices on your network can reach its login on port 5900, even when MacRemote is off. Use a strong macOS password, and turn Screen Sharing off on networks you do not trust.
@@ -77,7 +79,8 @@ To stop it, run `tailscale serve --bg --https=443 off`. Do not use Tailscale Fun
 | The phone cannot find the Mac | Use the same network, not a guest network, and keep the Mac awake |
 | "This code no longer works" | Scan the code that MacRemote shows now |
 | The phone asks you to add it again | Safari cleared its data. Remove the old entry, then add the device |
-| It stopped working after renaming the Mac, or after about two years | The Mac has a new certificate; repeat **Trust this Mac** |
+| It stopped working after renaming the Mac | The address has changed. Choose **Add a Device**, skip to the code, and scan it. There is no need to trust the certificate again |
+| It stopped working after moving to a new Mac | The new Mac has its own certificate; add the device from the start |
 
 ## For developers
 
@@ -86,9 +89,9 @@ Press **⌘U** in Xcode to run the tests. The design and security decisions are 
 | Part | What it does |
 |---|---|
 | `MacRemoteApp.swift` | App start and the menu bar control |
-| `MainView.swift`, `AddDeviceView.swift` | Main window and the two setup steps |
+| `MainView.swift`, `AddDeviceView.swift` | Main window and the guided setup |
 | `AppModel.swift` | On/off state, startup checks, saved devices |
-| `Identity.swift` | Makes and renews the certificate |
+| `Identity.swift` | Makes and renews the certificates |
 | `Devices.swift` | Decides who may connect |
 | `Gateway.swift` | HTTPS server and the single session |
 | `VNCBridge.swift` | Passes data between the phone and Screen Sharing |

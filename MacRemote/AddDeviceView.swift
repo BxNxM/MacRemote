@@ -1,52 +1,47 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// The two setup steps, shown as a sheet on the main window.
+/// The guided setup, shown as a sheet on the main window. One job per step.
 struct AddDeviceView: View {
+    enum Step: Int { case send = 1, trust, scan }
+
     let model: AppModel
-    @State private var showsCode = false
+    @State private var step = Step.send
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if showsCode {
-                CodeStep(model: model, showsCode: $showsCode)
-            } else {
-                CertificateStep(model: model, showsCode: $showsCode)
+        VStack(alignment: .leading, spacing: 16) {
+            switch step {
+            case .send: SendStep(model: model, step: $step)
+            case .trust: TrustStep(step: $step)
+            case .scan: ScanStep(model: model, step: $step)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
-        .frame(width: 360)
+        .frame(width: 380)
     }
 }
 
-/// Step 1: the phone learns to trust this Mac.
-private struct CertificateStep: View {
+private struct SendStep: View {
     let model: AppModel
-    @Binding var showsCode: Bool
+    @Binding var step: AddDeviceView.Step
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        StepHeader(number: 1, title: "Trust this Mac")
-        Text("Send this Mac's certificate to your device. It keeps the connection private.")
+        StepHeader(step: .send, title: "Send the certificate")
+        Text("Your iPhone or iPad uses it to recognise this Mac and keep the connection private. You do this once per device.")
             .foregroundStyle(.secondary)
         Button(action: send) {
             Label("Send with AirDrop", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
         }
         .controlSize(.large)
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Then, in Settings on the device:")
-            Text("**1.** Tap **Profile Downloaded** at the top, then **Install**.")
-            Text("**2.** Go to **General > About > Certificate Trust Settings** and switch on **MacRemote**.")
-        }
-        .fixedSize(horizontal: false, vertical: true)
+        Button("Already done, or only using Tailscale? Skip to the code") { step = .scan }
+            .buttonStyle(.link)
         HStack {
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
             Spacer()
-            Button("Continue") { showsCode = true }.keyboardShortcut(.defaultAction)
+            Button("Continue") { step = .trust }.keyboardShortcut(.defaultAction)
         }
-        Text("You can skip this if the device already trusts this Mac, or if you only use Tailscale.")
-            .font(.caption).foregroundStyle(.secondary)
     }
 
     private func send() {
@@ -59,17 +54,37 @@ private struct CertificateStep: View {
     }
 }
 
-/// Step 2: a code that adds one device.
-private struct CodeStep: View {
+private struct TrustStep: View {
+    @Binding var step: AddDeviceView.Step
+
+    var body: some View {
+        StepHeader(step: .trust, title: "Trust this Mac")
+        Text("Open Settings on your iPhone or iPad:").foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Tap **Profile Downloaded**, then **Install**.", systemImage: "1.circle.fill")
+            Label("Go to **General > About > Certificate Trust Settings**.", systemImage: "2.circle.fill")
+            Label("Switch on **MacRemote**.", systemImage: "3.circle.fill")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        HStack {
+            Button("Back") { step = .send }
+            Spacer()
+            Button("Continue") { step = .scan }.keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+/// Shows a one-time code. The sheet closes by itself when the device connects.
+private struct ScanStep: View {
     let model: AppModel
-    @Binding var showsCode: Bool
+    @Binding var step: AddDeviceView.Step
     @Environment(\.dismiss) private var dismiss
     @AppStorage("externalAddress") private var externalAddress = ""
     @State private var isExternal = false
     @State private var code = ""
 
     var body: some View {
-        StepHeader(number: 2, title: "Scan to connect")
+        StepHeader(step: .scan, title: "Scan to connect")
         Picker("Network", selection: $isExternal) {
             Text("Home").tag(false)
             Text("Tailscale").tag(true)
@@ -103,7 +118,7 @@ private struct CodeStep: View {
             model.cancelCode()
         }
         HStack {
-            Button("Back") { showsCode = false }
+            Button("Back") { step = .trust }
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
         }
@@ -124,12 +139,12 @@ private struct CodeStep: View {
 }
 
 private struct StepHeader: View {
-    let number: Int
+    let step: AddDeviceView.Step
     let title: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Step \(number) of 2").font(.caption).foregroundStyle(.secondary)
+            Text("Step \(step.rawValue) of 3").font(.caption).foregroundStyle(.secondary)
             Text(title).font(.title3.bold())
         }
     }

@@ -56,18 +56,38 @@ struct GatewayTests {
         }
     }
 
-    @Test func keepsTheCertificateUntilItMustChange() throws {
+    @Test func aPhoneTrustsThisMacOnlyOnce() throws {
         let folder = try temporaryFolder()
-        func contents(_ host: String, _ now: Date = .now) throws -> String {
-            try String(contentsOf: Identity.loadOrCreate(host: host, in: folder, now: now).serverFile, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func load(_ host: String, daysFromNow: Double = 0) throws -> (authority: String, server: String) {
+            let now = Date.now.addingTimeInterval(daysFromNow * 86_400)
+            let identity = try Identity.loadOrCreate(host: host, in: folder, now: now)
+            return (try String(contentsOf: identity.authorityFile, encoding: .utf8),
+                    try String(contentsOf: identity.serverFile, encoding: .utf8))
         }
-        let first = try contents("mac.local")
-        #expect(try contents("mac.local") == first)
-        #expect(try contents("mac.local", .now.addingTimeInterval(800 * 86_400)) != first)
-        #expect(try contents("renamed.local") != first)
-        let mode = try FileManager.default.attributesOfItem(
-            atPath: folder.appendingPathComponent("server.pem").path)[.posixPermissions] as? NSNumber
-        #expect(mode?.intValue == 0o600)
+        let first = try load("mac.local")
+        #expect(try load("mac.local") == first)
+        // Renewed or renamed: a new server certificate from the same authority.
+        for next in [try load("mac.local", daysFromNow: 500), try load("renamed.local")] {
+            #expect(next.authority == first.authority)
+            #expect(next.server != first.server)
+        }
+        for file in ["server.pem", "authority.key"] {
+            let mode = try FileManager.default.attributesOfItem(
+                atPath: folder.appendingPathComponent(file).path)[.posixPermissions] as? NSNumber
+            #expect(mode?.intValue == 0o600)
+        }
+    }
+
+    @Test func replacesAnAuthorityWithoutItsKey() throws {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func authority() throws -> String {
+            try String(contentsOf: Identity.loadOrCreate(host: "mac.local", in: folder).authorityFile, encoding: .utf8)
+        }
+        let first = try authority()
+        try FileManager.default.removeItem(at: folder.appendingPathComponent("authority.key"))
+        #expect(try authority() != first)
     }
 }
 
