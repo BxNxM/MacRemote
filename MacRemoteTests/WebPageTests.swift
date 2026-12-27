@@ -76,50 +76,55 @@ struct WebPageTests {
         #expect(text(page, "keys.length") == "0")
     }
 
-    @Test func oneFingerMovesThePointerWithoutPressing() throws {
+    // The fake Mac screen is 801 x 401, so the pointer starts at 400,200.
+
+    @Test func aSlideMovesThePointerAndATapClicksThere() throws {
         let page = try load("finger.js")
-        page.evaluateScript("touch('touchstart', 1, 300, 250, 0); touch('touchmove', 1, 400, 200, 50)")
-        #expect(text(page, "moves.join()") == "364,152")  // above and to the left of the finger
+        page.evaluateScript("connect()")
+        #expect(text(page, "sent.join(' ')") == "mousemove:400,200")  // visible before the first touch
+
+        page.evaluateScript("sent = []; slide(100, 300, 1000)")  // 100 to the right, slowly
+        #expect(text(page, "sent.every((event) => event.startsWith('mousemove'))") == "true")
+        #expect(text(page, "sent.at(-1)") == "mousemove:485,200")
         for type in ["onetap", "drag", "longpress"] {
-            #expect(text(page, "gesture('gesturestart', '\(type)', 400, 200, 60)") == "stopped")
+            #expect(text(page, "gesture('gesturestart', '\(type)', 2100)") == "stopped")
         }
 
-        // Then a tap in the same place clicks at the pointer, and one elsewhere clicks where it lands.
-        page.evaluateScript("touch('touchstart', 1, 405, 204, 1000)")
-        #expect(text(page, "gesture('gesturestart', 'onetap', 405, 204, 1050)") == "364,152")
-        page.evaluateScript("touch('touchstart', 1, 600, 120, 2000)")
-        #expect(text(page, "gesture('gesturestart', 'onetap', 600, 120, 2050)") == "600,120")
+        // Wherever the finger is, a tap clicks at the pointer.
+        page.evaluateScript("touch('touchstart', 1, 20, 20, 5000)")
+        #expect(text(page, "gesture('gesturestart', 'onetap', 5050)") == "485,200")
+        #expect(text(page, "gesture('gesturestart', 'twotap', 6000)") == "485,200")
     }
 
-    @Test func tapThenDragHoldsTheButton() throws {
+    @Test func aSlideRightAfterATapHoldsTheButton() throws {
         let page = try load("finger.js")
-        page.evaluateScript("touch('touchstart', 1, 500, 150, 0); gesture('gesturestart', 'onetap', 500, 150, 50)")
-        page.evaluateScript("touch('touchstart', 1, 500, 150, 150); touch('touchmove', 1, 600, 250, 200)")
-        #expect(text(page, "moves.length") == "0")
-        #expect(text(page, "gesture('gesturestart', 'drag', 500, 150, 200)") == "500,150")
-        #expect(text(page, "gesture('gestureend', 'drag', 600, 250, 300)") == "600,250")
+        page.evaluateScript("connect(); touch('touchstart', 1, 20, 20, 0); gesture('gesturestart', 'onetap', 50)")
+        page.evaluateScript("sent = []; slide(100, 300, 150); touch('touchend', 0, 0, 0, 1200)")
+        #expect(text(page, "sent[0]") == "gesturestart:400,200")
+        #expect(text(page, "sent.at(-1)") == "gestureend:485,200")
     }
 
-    @Test func aLongPressAlwaysLetsGo() throws {
+    @Test func aLongPressIsLeftToNoVNC() throws {
         let page = try load("finger.js")
-        page.evaluateScript("touch('touchstart', 1, 300, 250, 0); gesture('gesturestart', 'longpress', 300, 250, 1000)")
-        page.evaluateScript("touch('touchmove', 1, 340, 250, 1100)")
-        #expect(text(page, "gesture('gestureend', 'longpress', 340, 250, 1200)") == "340,250")
+        page.evaluateScript("connect(); touch('touchstart', 1, 20, 20, 0)")
+        #expect(text(page, "gesture('gesturestart', 'longpress', 1000)") == "400,200")
+        page.evaluateScript("touch('touchmove', 1, 80, 20, 1100)")
+        #expect(text(page, "gesture('gestureend', 'longpress', 1200)") == "400,200")  // so the button is released
+    }
+
+    @Test func thePointerStaysOnTheScreen() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("connect(); touch('touchstart', 1, 0, 0, 0); touch('touchmove', 1, 10, 10, 10)")
+        page.evaluateScript("touch('touchmove', 1, 900, 900, 20)")
+        #expect(text(page, "sent.at(-1)") == "mousemove:800,400")
     }
 
     @Test func ignoresSafarisOwnGestureEvents() throws {
         let page = try load("finger.js")
-        page.evaluateScript("touch('touchstart', 1, 300, 250, 0); touch('touchmove', 1, 400, 200, 50)")
-        page.evaluateScript("listeners.gesturestart({ type: 'gesturestart', detail: 0, timeStamp: 500 })")
+        page.evaluateScript("connect(); touch('touchstart', 1, 20, 20, 0)")
+        page.evaluateScript("listeners.gesturestart({ type: 'gesturestart', detail: 0, timeStamp: 10 })")
         #expect(page.exception == nil, "\(page.exception?.toString() ?? "")")
-        page.evaluateScript("touch('touchstart', 1, 405, 204, 1000)")
-        #expect(text(page, "gesture('gesturestart', 'onetap', 405, 204, 1050)") == "364,152")
-    }
-
-    @Test func thePointerReachesTheCorner() throws {
-        let page = try load("finger.js")
-        page.evaluateScript("touch('touchstart', 1, 500, 300, 0); touch('touchmove', 1, 800, 400, 50)")
-        #expect(text(page, "moves.join()") == "800,400")
+        #expect(text(page, "gesture('gesturestart', 'onetap', 50)") == "400,200")
     }
 
     private static let web = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../Web")
@@ -155,26 +160,48 @@ struct WebPageTests {
         listeners[name]({ touches, changedTouches: touches.slice(0, changed), timeStamp, target: remoteScreen });
     }
     // What noVNC gets to see of a gesture: its position, or nothing.
-    function gesture(name, type, clientX, clientY, timeStamp) {
+    function gesture(name, type, timeStamp) {
         let stopped = false;
-        const detail = { type, clientX, clientY };
-        const event = { type: name, detail, timeStamp, stopPropagation() { stopped = true; } };
-        listeners[name](Object.assign(new CustomEvent(), event));
-        return stopped ? "stopped" : detail.clientX + "," + detail.clientY;
+        const event = new CustomEvent(name, { detail: { type, clientX: 1, clientY: 1 } });
+        Object.assign(event, { timeStamp, stopPropagation() { stopped = true; } });
+        listeners[name](event);
+        return stopped ? "stopped" : Math.round(event.detail.clientX) + "," + Math.round(event.detail.clientY);
     }
-    var CustomEvent = class {};
-    var moves = [];
-    var MouseEvent = class { constructor(type, { clientX, clientY }) { this.position = clientX + "," + clientY; } };
+    // One finger, in steps of 10 that each take 100 ms.
+    function slide(distance, x, timeStamp) {
+        touch("touchstart", 1, x, 50, timeStamp);
+        for (let step = 10; step <= distance + 10; step += 10) {
+            touch("touchmove", 1, x + step, 50, timeStamp + step * 10);
+        }
+    }
+    var CustomEvent = class { constructor(type, { detail }) { this.type = type; this.detail = detail; } };
+    var MouseEvent = class { constructor(type, detail) { this.type = type; this.detail = detail; } };
+    var sent = [];
     var remoteScreen = {
-        getBoundingClientRect: () => ({ right: 800, bottom: 400 }),
-        dispatchEvent: (event) => { moves.push(event.position); },
+        getBoundingClientRect: () => ({ left: 0, top: 0, width: 801, height: 401 }),
+        dispatchEvent: ({ type, detail }) => {
+            sent.push(type + ":" + Math.round(detail.clientX) + "," + Math.round(detail.clientY));
+        },
+    };
+    var hasSession = false, connect = null;
+    var MutationObserver = class {
+        constructor(callback) { connect = () => { hasSession = true; callback(); }; }
+        observe() {}
+    };
+    var ResizeObserver = class {
+        constructor(callback) { this.callback = callback; }
+        observe() { this.callback(); }
+        disconnect() {}
     };
     var document = {
         querySelectorAll: () => [],
-        getElementById: () => ({ addEventListener: (name, listener) => { listeners[name] = listener; } }),
+        getElementById: () => ({
+            addEventListener: (name, listener) => { listeners[name] = listener; },
+            querySelector: () => remoteScreen,
+        }),
         createElement: () => ({ children: [], append(...items) { this.children.push(...items); } }),
         body: { append: (message) => { messages.push(message.children[0].textContent); } },
-        documentElement: { classList: { remove() {} } },
+        documentElement: { classList: { remove() {}, contains: () => hasSession } },
     };
     function addEventListener() {}
     window.WebSocket = class {

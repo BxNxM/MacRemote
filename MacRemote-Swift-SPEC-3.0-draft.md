@@ -19,7 +19,7 @@ Minimum: macOS 14, on a patched release (section 6).
 - **Add a Device, steps 1 and 2:** AirDrop the certificate, then install and trust it on the phone. Once per device; both can be skipped, and are not needed for Tailscale.
 - **Add a Device, step 3:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
 - **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
-- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. One finger moves the pointer, which stays beside the finger so that it is visible, and a tap clicks. A tap followed at once by a drag holds the button. Two fingers right-click and scroll. `finger.js` does this with ordinary mouse events, because noVNC itself holds the button while one finger moves. Three-finger swipes press Control and an arrow key, the macOS shortcuts for Mission Control and switching desktops, because VNC cannot send trackpad gestures. If the Mac sends no pointer image, `pointer.js` provides an arrow.
+- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. The screen works like a trackpad: one finger slides the pointer from where it is, and every tap clicks at the pointer, because things on the Mac are small on a phone. A tap followed at once by a slide holds the button. Two fingers right-click and scroll. `finger.js` does this, because noVNC itself clicks under the finger. Three-finger swipes press Control and an arrow key, the macOS shortcuts for Mission Control and switching desktops, because VNC cannot send trackpad gestures. If the Mac sends no pointer image, `pointer.js` provides an arrow.
 - **Later connections:** open the bookmark, or scan the code under Reconnect. That code holds only the address, so it can be shown at any time: a device that was not added cannot use it. If Safari has cleared its storage, add the device again.
 - **Login:** noVNC asks for the macOS user name and password every time. MacRemote does not store them. The form is marked up so that Safari can fill it from the Passwords app with Face ID or Touch ID.
 - **One session:** a new authorized connection replaces the old one, so a dropped phone can always reconnect.
@@ -196,7 +196,7 @@ MacRemote/
     style.css             # the look, on top of noVNC's styles
     main.js               # device key and fixed settings
     arrows.js             # arrow keys and three-finger swipes
-    finger.js             # moving the pointer with one finger
+    finger.js             # one finger as a trackpad
     pointer.js            # the pointer, if the Mac sends none
     novnc/                # pinned release, unmodified
   .github/workflows/test.yml  # runs the tests on GitHub

@@ -41,10 +41,10 @@ Next time, choose **Reconnect** in MacRemote and scan the code, or bookmark the 
 
 | To do this | Do this |
 |---|---|
-| Move the pointer | Move one finger. The pointer stays visible above and to the left of it |
-| Click, right-click | Tap with one finger, tap with two fingers. In the place where you just moved the pointer, this clicks at the pointer; anywhere else, where you tap |
-| Select text, or move windows and files | Tap, then touch again right away and drag |
-| Scroll | Move two fingers |
+| Move the pointer | Slide one finger anywhere, as on a trackpad. Slide faster to go further |
+| Click, double-click, right-click | Tap, tap twice, or tap with two fingers. This clicks at the pointer, not under your finger |
+| Select text, or move windows and files | Tap, then touch again right away and slide |
+| Scroll | Slide two fingers |
 | See all windows (Mission Control), or the current app's windows | Swipe up or down with three fingers |
 | Switch between desktops | Swipe left or right with three fingers |
 | Type, or use ⌘ ⌥ ⌃ ⇥ ⎋, the arrow keys and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |
