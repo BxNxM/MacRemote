@@ -72,6 +72,18 @@ To stop it, run `tailscale serve --bg --https=443 off`. Do not use Tailscale Fun
 - **Never forward ports** on your router to MacRemote or Screen Sharing.
 - **Screen Sharing is a separate way in.** While it is on, other devices on your network can reach its login on port 5900, even when MacRemote is off. macOS lets only you switch it, so MacRemote reminds you when it is still on. Use a strong macOS password, and turn Screen Sharing off on networks you do not trust.
 
+## Files and removal
+
+MacRemote keeps its certificate, keys and device list in one private folder:
+
+`~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`
+
+Do not share `server.pem` or `authority.key`. `MacRemote Certificate.crt` is public.
+
+- **Start over:** quit MacRemote, delete that folder, and add your devices again.
+- **Remove completely:** also delete the app, and turn off Screen Sharing if you do not need it.
+- **On each phone:** delete the old certificate in **Settings > General > VPN & Device Management**.
+
 ## If something goes wrong
 
 | Problem | Try this |

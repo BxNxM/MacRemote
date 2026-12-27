@@ -204,7 +204,7 @@ MacRemote/
 Swift packages: `swift-nio`, `swift-nio-ssl` and `swift-certificates`. Commit the `Package.resolved` file that Xcode creates, which pins their versions. No Node and no web build step.
 
 ### 9. Files
-In `Application Support/MacRemote/` inside the app's container: `MacRemote Certificate.crt` for the phone, `authority.key` with the CA key as protected by the Secure Enclave, `server.pem` with the server certificate and its key (both mode 0600), and `devices.json`.
+In the app's container, at `~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`: `MacRemote Certificate.crt` for the phone, `authority.key` with the CA key as protected by the Secure Enclave, `server.pem` with the server certificate and its key (both mode 0600), and `devices.json`.
 
 ### 10. Acceptance
 - **Device tests:** an unknown key, a used, replaced or cancelled code, a removed device, a wrong or missing Origin, and a wrong path are all rejected.
