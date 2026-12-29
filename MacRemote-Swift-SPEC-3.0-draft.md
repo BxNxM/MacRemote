@@ -45,6 +45,12 @@ The startup check separately probes Screen Sharing. A successful WebSocket upgra
 - **Reconnect.** The browser saves a random 256-bit key in local storage after the upgrade. The Mac stores a SHA-256 digest. Different origins and standalone web apps can have separate keys.
 - **Session.** Binary frames carry VNC. Text frames carry display controls after successful Apple Remote Desktop authentication. Request zero subscribes to mode changes. Later IDs associate replies with the current resize.
 
+## Offline recovery
+
+`service-worker.js` tries the network first for app launches. After six seconds, a network failure or a 5xx response, it serves the saved recovery page. Only `offline.html`, `offline.css` and `offline.js` enter its cache. Bump the worker’s cache version when changing those files.
+
+Retry checks the live manifest without caching. A cold launch reloads the client, while an existing page reconnects through noVNC. A reachable Mac that ended a session requires a manual retry so switching devices does not trigger a competing connection.
+
 ## Display lifecycle
 
 Extended Desktop starts at 1920 × 1080 when MacRemote switches on. The browser requests twice its usable CSS dimensions, preserving aspect ratio within 480–4096 pixels per side and 8,294,400 pixels total. Resize events settle for 450 ms. Text input and hidden pages defer requests.

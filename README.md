@@ -17,12 +17,20 @@ In Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** i
 
 If the web app asks to pair, open **Add a Device** on the Mac and skip to the code. Choose the same network address, select **Copy Pairing Link**, then paste it into **Pair and Connect** on the phone. Use Universal Clipboard or copy the QR link with the phone’s camera. Safari and the web app may have separate device entries.
 
+### If the Mac is offline
+
+Open the web app once while the Mac is reachable to save its offline screen. If you see **MacRemote unavailable**, wake the Mac, check the network and tap **Try Again**. Returning to the foreground also retries. Your pairing stays saved. If the Mac ended the session, reconnect manually.
+
+On a first launch or after site data is cleared, Safari may show its own error until the Mac is reachable.
+
 ## Displays
 
 | Mac setting | What you see |
 |---|---|
 | **Extended Desktop** (default) | A second monitor that stays attached between connections. Its size follows the available browser area as you rotate, fold or unfold the phone. |
-| **Mirror Mac** | The existing Mac desktop. Choose **Settings → Scaling mode → Local scaling** to fit the whole image. |
+| **Mirror Mac** | The whole Mac desktop scales automatically. Different screen proportions can leave black margins. |
+
+The toolbar stays on the right. On the Duo, it sits below the right-hand status icons. In unfolded landscape, the desktop fills the screen behind it. Drag the toolbar button up or down to reposition it.
 
 In Extended Desktop, tap **↔** above the floating toolbar to reach a window on the main display. Blue means the main display is selected. Tap again to return. The Mac pointer appears when it enters the selected screen.
 
@@ -38,7 +46,7 @@ In Extended Desktop, tap **↔** above the floating toolbar to reach a window on
 | Scroll | Slide two fingers |
 | Mission Control or app windows | Swipe up or down with three fingers |
 | Switch Spaces | Swipe left or right with three fingers |
-| Keyboard, Mac keys, clipboard or settings | Tap the round display button. Tap a modifier to hold it, then tap again to release. |
+| Keyboard, Mac keys, clipboard or settings | Tap the round display button. Choose ⌘ for Tab, Enter, Command, Option, Shift, Control and the four arrows. Tap a modifier to hold it, then tap again to release. |
 
 ## Troubleshooting
 

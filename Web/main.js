@@ -1,9 +1,16 @@
+import { dismissUnavailable, serverAvailable, showUnavailable } from "./offline.js";
 import UI from "./novnc/app/ui.js";
 import "./arrows.js";
 import "./finger.js";
 import "./pointer.js";
 import "./toolbar.js";
 import "./display.js";
+
+if (window.navigator?.serviceWorker) {
+    navigator.serviceWorker.register("/service-worker.js").catch(error => {
+        console.warn("Offline screen unavailable", error);
+    });
+}
 
 const standalone = window.navigator?.standalone || window.matchMedia?.("(display-mode: standalone)").matches;
 const validCode = /^[0-9a-f]{32}$/;
@@ -65,17 +72,11 @@ function clearMessage() {
     for (const layer of document.querySelectorAll(".noVNC_center, #noVNC_container")) layer.inert = false;
 }
 
-function showMessage(text, canRetry) {
+function showMessage(text) {
     if (overlay) return;
     const message = document.createElement("div");
     message.className = "macremote_message";
     message.append(Object.assign(document.createElement("p"), { textContent: text }));
-    if (canRetry) {
-        message.append(Object.assign(document.createElement("button"), {
-            textContent: "Try Again",
-            onclick: () => location.reload(),
-        }));
-    }
     if (standalone) offerPairing(message);
     overlay = message;
     document.body.append(message);
@@ -88,6 +89,52 @@ const sendKey = UI.sendKey;
 const metaLeft = 0xffe7;
 UI.sendKey = (keysym, code, down) => sendKey(code === "AltLeft" ? metaLeft : keysym, code, down);
 
+document.getElementById("send_enter").onclick = () => UI.sendKey(0xff0d, "Enter");
+document.getElementById("toggle_shift").onclick = ({ currentTarget }) => {
+    const held = currentTarget.classList.toggle("noVNC_selected");
+    currentTarget.setAttribute("aria-pressed", String(held));
+    UI.sendKey(0xffe1, "ShiftLeft", held);
+};
+
+// A rejected upgrade looks like a network failure to the WebSocket API.
+let currentSocket;
+let loginRejected = false;
+
+async function connectionFailed(socket, ended = false) {
+    UI.showStatus("Checking MacRemote…", "info", 5000);
+    const reachable = await serverAvailable();
+    if (currentSocket !== socket) return;
+    UI.hideStatus();
+    if (reachable && !isKnown) {
+        showMessage(standalone ? "Pairing failed. Copy a fresh link from your Mac."
+            : "This code no longer works. Scan the one that MacRemote shows now.");
+        return;
+    }
+    const pairAgain = () => showMessage(standalone ? "Pair this web app again."
+        : "Choose Add a Device on your Mac and scan the new code.");
+    showUnavailable({
+        retry: () => UI.connect(),
+        pairAgain: reachable && !ended ? pairAgain : null,
+        ended: reachable && ended,
+    });
+}
+
+const securityFailed = UI.securityFailed;
+UI.securityFailed = event => {
+    loginRejected = true;
+    securityFailed(event);
+};
+
+const disconnectFinished = UI.disconnectFinished;
+UI.disconnectFinished = event => {
+    const ended = UI.connected;
+    disconnectFinished(event);
+    if (loginRejected || UI.reconnectCallback || (!ended && event.detail.clean)) return;
+    UI.hideStatus();
+    UI.closeConnectPanel();
+    connectionFailed(currentSocket, ended);
+};
+
 // noVNC cannot set the pairing subprotocols itself.
 window.WebSocket = new Proxy(WebSocket, {
     construct: (Socket, [url]) => {
@@ -95,23 +142,15 @@ window.WebSocket = new Proxy(WebSocket, {
         if (code) protocols.push(`code.${code}`);
         if (standalone) protocols.push("home-screen");
         const socket = new Socket(url, protocols);
-        let wasOpen = false;
+        currentSocket = socket;
+        loginRejected = false;
         socket.addEventListener("open", () => {
-            wasOpen = true;
+            if (socket !== currentSocket) return;
+            dismissUnavailable();
             clearMessage();
             code = "";
             isKnown = true;
             localStorage.setItem("deviceKey", deviceKey);
-        });
-        socket.addEventListener("close", () => {
-            if (wasOpen) return;
-            if (isKnown) {
-                const recovery = standalone ? "pair again below." : "choose Add a Device on your Mac and scan the new code.";
-                showMessage("Could not connect. Check that MacRemote is on. If this device was removed, " + recovery, true);
-            } else {
-                showMessage(standalone ? "Pairing failed. Copy a fresh link from your Mac."
-                    : "This code no longer works. Scan the one that MacRemote shows now.", false);
-            }
         });
         return socket;
     },
@@ -119,10 +158,10 @@ window.WebSocket = new Proxy(WebSocket, {
 
 if (deviceKey) {
     UI.start({ settings: {
-        defaults: { autoconnect: true, resize: "scale", show_dot: true },
+        defaults: { autoconnect: true, show_dot: true },
         // Not changeable by a link, which could otherwise point noVNC at another server.
-        mandatory: { host: "", port: 0, path: "ws", encrypt: true },
+        mandatory: { host: "", port: 0, path: "ws", encrypt: true, resize: "scale", view_clip: false },
     } });
 } else {
-    showMessage(standalone ? "MacRemote" : "On your Mac, open MacRemote and choose Add a Device. Then scan the code.", false);
+    showMessage(standalone ? "MacRemote" : "On your Mac, open MacRemote and choose Add a Device. Then scan the code.");
 }

@@ -8,19 +8,23 @@
     --bottom: env(safe-area-inset-bottom, 0px);
     --left: env(safe-area-inset-left, 0px);
     --right: env(safe-area-inset-right, 0px);
+    --tools-top: var(--top);
+    --tools-height: calc(100dvh - var(--tools-top) - var(--bottom));
     --usable-height: calc(100dvh - var(--top) - var(--bottom));
     --usable-width: calc(100vw - var(--left) - var(--right));
     font-family: system-ui, sans-serif;
     color-scheme: dark;
 }
 
-/* The canvas and floating controls share the same unobstructed area. */
+/* Let the desktop reach the edges. Keep dialogs inside the safe area. */
 html {
     height: 100dvh;
 }
-body {
-    box-sizing: border-box;
-    padding: var(--top) var(--right) var(--bottom) var(--left);
+:root.status-strip {
+    --tools-top: max(var(--top), min(170px, 28dvh));
+}
+.reserve-status-strip #noVNC_container {
+    width: calc(100% - var(--right));
 }
 .noVNC_center, #noVNC_status {
     position: fixed;
@@ -33,13 +37,23 @@ body {
     height: var(--usable-height);
 }
 #noVNC_control_bar_anchor {
-    top: var(--top);
-    left: var(--left);
+    top: var(--tools-top);
+    height: var(--tools-height);
     justify-content: flex-start;
     transition: opacity 240ms;
 }
 #noVNC_control_bar_anchor.noVNC_right {
     right: var(--right);
+}
+.status-strip #noVNC_control_bar_anchor.noVNC_right {
+    right: calc((var(--right) - 76px) / 2);
+}
+.status-strip #noVNC_control_bar_anchor .noVNC_vcenter {
+    top: calc(var(--top) - var(--tools-top));
+    right: calc((var(--right) - 76px) / 2 + 12px);
+}
+#noVNC_hint_anchor {
+    display: none !important;
 }
 :root:not(.noVNC_connected) #noVNC_control_bar_anchor {
     display: none !important;
@@ -49,12 +63,12 @@ body {
 }
 
 body, #noVNC_container {
-    background-color: #282828;
+    background-color: #000;
     border-radius: 0;
 }
 
 /* Not useful on a Mac, or noVNC branding. */
-.noVNC_logo, .noVNC_logo + hr, #noVNC_send_ctrl_alt_del_button {
+.noVNC_logo, .noVNC_logo + hr {
     display: none !important;
 }
 
@@ -86,7 +100,7 @@ body, #noVNC_container {
     transition: max-height 240ms cubic-bezier(.33, 0, .2, 1);
 }
 #noVNC_control_bar.noVNC_open > #toolbar_actions {
-    max-height: min(460px, var(--usable-height) - 72px);
+    max-height: min(460px, var(--tools-height) - 72px);
     pointer-events: auto;
 }
 #toolbar_actions > #noVNC_mobile_buttons {
@@ -110,6 +124,10 @@ body, #noVNC_container {
     color: white;
     transition: background-color 180ms, scale 140ms, opacity 150ms, transform 180ms;
 }
+#display_switch, #noVNC_control_bar_handle {
+    width: 52px;
+    height: 52px;
+}
 #display_switch:not([hidden]) {
     display: grid;
     pointer-events: auto;
@@ -120,7 +138,7 @@ body, #noVNC_container {
     background-color: #0075eb;
 }
 #noVNC_control_bar:has(#display_switch:not([hidden])).noVNC_open > #toolbar_actions {
-    max-height: min(460px, var(--usable-height) - 125px);
+    max-height: min(460px, var(--tools-height) - 131px);
 }
 #noVNC_control_bar_handle, #toolbar_actions button.noVNC_button {
     display: grid;
@@ -130,8 +148,6 @@ body, #noVNC_container {
     inset: auto;
     z-index: 1;
     transform: none;
-    width: 52px;
-    height: 52px;
     margin: 0 auto;
     pointer-events: auto;
     touch-action: none;
@@ -147,7 +163,7 @@ body, #noVNC_container {
     stroke-linecap: round;
     pointer-events: none;
 }
-#noVNC_control_bar #noVNC_control_bar_handle svg {
+#noVNC_control_bar :is(#display_switch, #noVNC_control_bar_handle) svg {
     width: 27px;
     height: 27px;
 }
@@ -211,8 +227,7 @@ body, #noVNC_container {
     display: grid;
     gap: 4px;
     background: rgb(33 35 42 / 92%);
-    grid-auto-flow: column;
-    grid-template-rows: repeat(5, auto);
+    grid-template-columns: repeat(2, 44px);
 }
 #noVNC_modifiers .noVNC_button {
     border-radius: 50%;

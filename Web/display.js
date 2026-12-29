@@ -46,9 +46,6 @@ function showDisplayState(message, canRetry = false) {
     status.textContent = message;
     retry.hidden = !canRetry;
     document.getElementById("display_options").hidden = !message;
-    for (const setting of ["resize", "view_clip"]) {
-        document.getElementById("noVNC_setting_" + setting).closest("li").hidden = !!message && !canRetry;
-    }
 }
 
 function attach(rfb) {

@@ -14,7 +14,7 @@
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" type="image/png" href="/macremote.png">
     <link rel="apple-touch-icon" href="/macremote.png">
-    <meta name="theme-color" content="#282828">
+    <meta name="theme-color" content="#000000">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-title" content="MacRemote">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="app/styles/base.css">
     <link rel="stylesheet" href="app/styles/input.css">
     <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="/offline.css">
 
     <!-- Images that will later appear via CSS -->
     <link rel="preload" as="image" href="app/images/info.svg">
@@ -54,7 +55,7 @@
     </form>
 
     <!-- noVNC control bar -->
-    <div id="noVNC_control_bar_anchor" class="noVNC_vcenter">
+    <div id="noVNC_control_bar_anchor" class="noVNC_vcenter noVNC_right">
 
         <div id="noVNC_control_bar">
             <button type="button" id="display_switch" aria-label="Show Main Display" hidden>
@@ -91,40 +92,27 @@
             </div>
 
             <!-- Extra manual keys -->
-            <button type="button" aria-label="Extra keys" id="noVNC_toggle_extra_keys_button" class="noVNC_button"
-                title="Show extra keys">
+            <button type="button" aria-label="Mac keys" id="noVNC_toggle_extra_keys_button" class="noVNC_button"
+                title="Show Mac keys">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9H6a3 3 0 1 1 3-3v12a3 3 0 1 1-3-3h12a3 3 0 1 1-3 3V6a3 3 0 1 1 3 3Z"/></svg>
             </button>
             <div class="noVNC_vcenter">
             <div id="noVNC_modifiers" class="noVNC_panel">
-                <input type="button" value="⌃" aria-label="Control"
-                    id="noVNC_toggle_ctrl_button" class="noVNC_button"
-                    title="Control">
-                <input type="button" value="⌥" aria-label="Option"
-                    id="noVNC_toggle_alt_button" class="noVNC_button"
-                    title="Option">
-                <input type="button" value="⌘" aria-label="Command"
-                    id="noVNC_toggle_windows_button" class="noVNC_button"
-                    title="Command">
-                <input type="button" value="⇥" aria-label="Tab"
-                    id="noVNC_send_tab_button" class="noVNC_button"
-                    title="Tab">
-                <input type="button" value="⎋" aria-label="Escape"
-                    id="noVNC_send_esc_button" class="noVNC_button"
-                    title="Escape">
-                <input type="button" value="↑" aria-label="Up arrow" data-arrow="up"
-                    class="noVNC_button" title="Up arrow">
-                <input type="button" value="↓" aria-label="Down arrow" data-arrow="down"
-                    class="noVNC_button" title="Down arrow">
-                <input type="button" value="←" aria-label="Left arrow" data-arrow="left"
-                    class="noVNC_button" title="Left arrow">
-                <input type="button" value="→" aria-label="Right arrow" data-arrow="right"
-                    class="noVNC_button" title="Right arrow">
-                <input type="image" alt="Ctrl+Alt+Del" src="app/images/ctrlaltdel.svg"
-                    id="noVNC_send_ctrl_alt_del_button" class="noVNC_button"
-                    title="Send Ctrl-Alt-Del">
+                <input type="button" class="noVNC_button" id="noVNC_send_tab_button" value="⇥" aria-label="Tab" title="Tab">
+                <input type="button" class="noVNC_button" id="send_enter" value="↩" aria-label="Enter" title="Enter">
+                <input type="button" class="noVNC_button" id="noVNC_toggle_windows_button" value="⌘" aria-label="Command" title="Command">
+                <input type="button" class="noVNC_button" id="noVNC_toggle_alt_button" value="⌥" aria-label="Option" title="Option">
+                <input type="button" class="noVNC_button" id="toggle_shift" value="⇧" aria-label="Shift" title="Shift" aria-pressed="false">
+                <input type="button" class="noVNC_button" id="noVNC_toggle_ctrl_button" value="⌃" aria-label="Control" title="Control">
+                <input type="button" class="noVNC_button" data-arrow="left" value="←" aria-label="Left arrow" title="Left arrow">
+                <input type="button" class="noVNC_button" data-arrow="right" value="→" aria-label="Right arrow" title="Right arrow">
+                <input type="button" class="noVNC_button" data-arrow="up" value="↑" aria-label="Up arrow" title="Up arrow">
+                <input type="button" class="noVNC_button" data-arrow="down" value="↓" aria-label="Down arrow" title="Down arrow">
             </div>
             </div>
+            <!-- noVNC binds these IDs during startup. -->
+            <input type="hidden" hidden id="noVNC_send_esc_button">
+            <input type="hidden" hidden id="noVNC_send_ctrl_alt_del_button">
 
             <!-- Shutdown/Reboot -->
             <button type="button" aria-label="Shutdown/Reboot" id="noVNC_power_button" class="noVNC_button"
@@ -196,14 +184,14 @@
                         <small id="display_status" role="status"></small>
                         <button type="button" id="display_retry" hidden>Retry Extended Desktop</button>
                     </li>
-                    <li>
+                    <li hidden>
                         <label>
                             <input id="noVNC_setting_view_clip" type="checkbox"
                                    class="toggle">
                             Clip to window
                         </label>
                     </li>
-                    <li>
+                    <li hidden>
                         <label for="noVNC_setting_resize">Scaling mode:</label>
                         <select id="noVNC_setting_resize" name="vncResize">
                             <option value="off">None</option>

@@ -16,14 +16,14 @@ struct WebPageTests {
         page.evaluateScript("var second = new WebSocket('wss://mac'); second.fire('close')")
         #expect(text(page, "second.protocols[1]") == text(page, "first.protocols[1]"))
         #expect(text(page, "second.protocols.length") == "2")  // the code is sent only once
-        #expect(text(page, "messages[0]").hasPrefix("Could not connect."))
+        #expect(text(page, "dialog.id") == "unavailable")
     }
 
     @Test func aSavedPhoneReconnectsWithTheAddressAlone() throws {
         let page = try load(savedKey: "phone")
         page.evaluateScript("var socket = new WebSocket('wss://mac')")
         #expect(text(page, "settings.defaults.autoconnect") == "true")
-        #expect(text(page, "settings.defaults.resize") == "scale")
+        #expect(text(page, "settings.mandatory.resize") == "scale")
         #expect(text(page, "socket.protocols.join()") == "binary,key.phone")
     }
 
@@ -57,14 +57,65 @@ struct WebPageTests {
         #expect(FileManager.default.fileExists(atPath: Self.web.appending(path: String(icon.dropFirst())).path))
     }
 
-    @Test func successfulReconnectDismissesThePairingOverlay() throws {
+    @Test func successfulReconnectDismissesTheOfflineScreen() throws {
         let page = try load(savedKey: "phone", standalone: true)
         page.evaluateScript("new WebSocket('wss://mac').fire('close')")
         #expect(page.exception == nil)
-        #expect(text(page, "!!overlay") == "true")
+        #expect(text(page, "dialog.id") == "unavailable")
         page.evaluateScript("new WebSocket('wss://mac').fire('open')")
         #expect(page.exception == nil)
-        #expect(text(page, "overlay === null") == "true")
+        #expect(text(page, "dialog === null") == "true")
+    }
+
+    @Test func unavailableMacRetriesWhenTheWebAppReturns() throws {
+        let page = try load(savedKey: "phone", standalone: true)
+        page.evaluateScript("""
+            reachable = false;
+            const socket = new WebSocket('wss://mac');
+            socket.fire('open');
+            UI.connected = true;
+            socket.fire('close');
+            """)
+        #expect(text(page, "dialog.id") == "unavailable")
+        #expect(text(page, "dialog.children.length") == "0")
+        page.evaluateScript("dialog.querySelector('button').click()")
+        #expect(text(page, "dialog.querySelector('button').textContent") == "Try Again")
+        #expect(text(page, "attempts") == "0")
+        page.evaluateScript("reachable = true; listeners.visibilitychange()")
+        #expect(text(page, "attempts") == "1")
+        #expect(text(page, "saved.deviceKey") == "phone")
+        #expect(text(page, "dialog === null") == "true")
+    }
+
+    @Test func intentionalDisconnectAndRejectedLoginKeepTheirOwnUI() throws {
+        let page = try load(savedKey: "phone")
+        page.evaluateScript("UI.disconnectFinished({ detail: { clean: true } })")
+        #expect(text(page, "!!dialog") == "false")
+        page.evaluateScript("UI.securityFailed({}); UI.disconnectFinished({ detail: { clean: false } })")
+        #expect(text(page, "!!dialog") == "false")
+    }
+
+    @Test func anEndedSessionDoesNotReclaimTheMacOnResume() throws {
+        let page = try load(savedKey: "phone", standalone: true)
+        page.evaluateScript("""
+            const socket = new WebSocket('wss://mac');
+            socket.fire('open');
+            UI.connected = true;
+            socket.fire('close');
+            """)
+        page.evaluateScript("listeners.visibilitychange()")
+        #expect(text(page, "attempts") == "0")
+        page.evaluateScript("dialog.querySelector('button').click()")
+        #expect(text(page, "attempts") == "1")
+    }
+
+    @Test func offlinePairingKeepsTheOriginalCodeForRetry() throws {
+        let page = try load(hash: "#" + code, standalone: true)
+        page.evaluateScript("reachable = false; new WebSocket('wss://mac').fire('close')")
+        #expect(text(page, "dialog.id") == "unavailable")
+        #expect(text(page, "messages.length") == "0")
+        #expect(text(page, "new WebSocket('wss://mac').protocols[2]") == "code." + code)
+        #expect(text(page, "Object.keys(saved).length") == "0")
     }
 
     @Test func aDeadCodeSavesNothing() throws {
@@ -84,7 +135,7 @@ struct WebPageTests {
         let page = try load(hash: "#" + code)
         #expect(text(page, "settings.defaults.show_dot") == "true")
         #expect(text(page, "JSON.stringify(settings.mandatory)")
-            == #"{"host":"","port":0,"path":"ws","encrypt":true}"#)
+            == #"{"host":"","port":0,"path":"ws","encrypt":true,"resize":"scale","view_clip":false}"#)
     }
 
     @Test func virtualDisplayFitsBothOrientationsAndLimitsLargeRequests() throws {
@@ -156,7 +207,25 @@ struct WebPageTests {
         #expect(text(page, "JSON.stringify(keys)") == #"[[65511,"AltLeft",true],[65515,"MetaLeft",true]]"#)
 
         let html = try String(contentsOf: Self.web.appending(path: "index.html"), encoding: .utf8)
-        #expect(html.contains("⌘") && html.contains("⌥") && !html.contains("Windows"))
+        let panel = try #require(html.components(separatedBy: "id=\"noVNC_modifiers\"").dropFirst().first?
+            .components(separatedBy: "</div>").first)
+        let labels = panel.matches(of: #/aria-label="([^"]+)"/#).map { String($0.1) }
+        #expect(labels == ["Tab", "Enter", "Command", "Option", "Shift", "Control",
+                           "Left arrow", "Right arrow", "Up arrow", "Down arrow"])
+    }
+
+    @Test func shiftCanBeHeldAcrossEnter() throws {
+        let page = try load(savedKey: "phone")
+        page.evaluateScript("""
+            const shift = document.getElementById("toggle_shift");
+            shift.classList = { toggle() { return this.held = !this.held; } };
+            shift.setAttribute = (name, value) => shift[name] = value;
+            shift.onclick({ currentTarget: shift });
+            document.getElementById("send_enter").onclick();
+            shift.onclick({ currentTarget: shift });
+            """)
+        #expect(text(page, "JSON.stringify(keys)") == #"[[65505,"ShiftLeft",true],[65293,"Enter",null],[65505,"ShiftLeft",false]]"#)
+        #expect(text(page, "shift['aria-pressed']") == "false")
     }
 
     @Test func threeFingerSwipesPressMacShortcuts() throws {
@@ -282,6 +351,11 @@ struct WebPageTests {
 
         let page = try #require(JSContext())
         page.evaluateScript(Self.browser)
+        if file == "main.js" {
+            let offline = try String(contentsOf: Self.web.appending(path: "offline.js"), encoding: .utf8)
+            page.evaluateScript(offline.replacing("export ", with: ""))
+            #expect(page.exception == nil)
+        }
         if standalone { page.evaluateScript("window.navigator = { standalone: true }") }
         page.evaluateScript("location.hash = '\(hash)'")
         if let savedKey { page.evaluateScript("saved.deviceKey = '\(savedKey)'") }
@@ -294,6 +368,13 @@ struct WebPageTests {
     var window = globalThis, saved = {}, messages = [], keys = [], settings = null;
     var UI = { start(options) { settings = options.settings; }, sendKey(...key) { keys.push(key); },
                rfb: { sendKey(...key) { keys.push(key); } } };
+    var attempts = 0, reachable = true;
+    var AbortSignal = { timeout() {} };
+    async function fetch() { return { ok: reachable, json: () => ({ name: "MacRemote" }) }; }
+    Object.assign(UI, {
+        connect() { attempts++; }, disconnectFinished() { UI.connected = false; },
+        hideStatus() {}, showStatus() {}, closeConnectPanel() {}, securityFailed() {}
+    });
     var cursor;
     UI.rfb._cursor = {
         move(x, y) { cursor = Math.round(x) + "," + Math.round(y); },
@@ -344,22 +425,34 @@ struct WebPageTests {
         observe(target) { observed.set(target, this.callback); }
         disconnect() { observed.clear(); }
     };
+    var elements = {};
     var document = {
+        addEventListener(name, callback) { listeners[name] = callback; },
         querySelectorAll: () => [],
-        getElementById: () => ({
+        getElementById: id => elements[id] ??= ({
             reset() {}, setCustomValidity() {},
             addEventListener: (name, listener) => { listeners[name] = listener; },
             querySelector: () => remoteScreen,
         }),
-        createElement: () => ({ children: [], remove() {}, append(...items) { this.children.push(...items); } }),
-        body: { append: (message) => { if (message.children) messages.push(message.children[0].textContent); } },
+        createElement: () => ({
+            children: [], remove() {}, append(...items) { this.children.push(...items); },
+            setAttribute() {}, showModal() {}, button: { click() { this.onclick(); } },
+            querySelector(name) { return name === "button" ? this.button : {}; }
+        }),
+        body: {
+            classList: { contains: () => false },
+            append(message) { if (message.className === "macremote_message") messages.push(message.children[0].textContent); }
+        },
         documentElement: { classList: { remove() {}, contains: () => hasSession } },
     };
     function addEventListener() {}
     window.WebSocket = class {
         constructor(url, protocols) { this.protocols = protocols; this.listeners = {}; }
         addEventListener(name, listener) { this.listeners[name] = listener; }
-        fire(name) { this.listeners[name](); }
+        fire(name) {
+            if (name === "close") UI.disconnectFinished({ detail: { clean: !!this.opened } });
+            else { this.opened = true; this.listeners[name](); }
+        }
     };
     """
 }
