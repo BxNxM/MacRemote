@@ -1,3 +1,4 @@
+import Foundation
 import NIOCore
 import NIOPosix
 import NIOWebSocket
@@ -5,7 +6,7 @@ import NIOWebSocket
 /// Relays bytes between an upgraded WebSocket and the local VNC server.
 enum VNCBridge {
     /// Connects to 127.0.0.1 only, so this can never act as a general proxy.
-    static func connect(_ webSocket: Channel, toLocalPort port: Int) -> EventLoopFuture<Void> {
+    static func connect(_ webSocket: Channel, toLocalPort port: Int, display: DisplaySession?) -> EventLoopFuture<Void> {
         ClientBootstrap(group: webSocket.eventLoop)
             .connectTimeout(.seconds(5))
             .channelInitializer { vnc in
@@ -13,7 +14,7 @@ enum VNCBridge {
                     let (webSide, vncSide) = RelayHandler.pair()
                     try vnc.pipeline.syncOperations.addHandler(vncSide)
                     // The VNC side does not read until the web side is in place.
-                    try webSocket.pipeline.syncOperations.addHandlers(WebSocketBytesHandler(), webSide)
+                    try webSocket.pipeline.syncOperations.addHandlers(WebSocketBytesHandler(display: display), webSide)
                 }
             }
             .connect(host: "127.0.0.1", port: port)
@@ -30,6 +31,15 @@ final class WebSocketBytesHandler: ChannelDuplexHandler {
 
     private static let pingInterval = TimeAmount.seconds(10)
     private var pings: RepeatedTask?
+    private var login = DisplayLogin()
+    private let display: DisplaySession?
+    private let client = UUID()
+    private var subscribed = false
+    private var lastResize: NIODeadline?
+
+    init(display: DisplaySession? = nil) {
+        self.display = display
+    }
 
     func handlerAdded(context: ChannelHandlerContext) {
         let context = NIOLoopBound(context, eventLoop: context.eventLoop)
@@ -44,13 +54,18 @@ final class WebSocketBytesHandler: ChannelDuplexHandler {
 
     func handlerRemoved(context: ChannelHandlerContext) {
         pings?.cancel()
+        DispatchQueue.main.async { [display, client] in display?.disconnect(client) }
     }
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
         let frame = unwrapInboundIn(data)
         switch frame.opcode {
         case .binary, .continuation:
-            context.fireChannelRead(wrapInboundOut(frame.unmaskedData))
+            let bytes = frame.unmaskedData
+            login.receive(bytes, fromServer: false)
+            context.fireChannelRead(wrapInboundOut(bytes))
+        case .text:
+            handleDisplayRequest(frame, context: context)
         case .ping:
             let pong = WebSocketFrame(fin: true, opcode: .pong, data: frame.unmaskedData)
             context.writeAndFlush(wrapOutboundOut(pong), promise: nil)
@@ -61,8 +76,50 @@ final class WebSocketBytesHandler: ChannelDuplexHandler {
         }
     }
 
+    private func handleDisplayRequest(_ frame: WebSocketFrame, context: ChannelHandlerContext) {
+        guard frame.fin, frame.data.readableBytes <= 256,
+              let request = DisplayRequest.decode(frame.unmaskedData) else {
+            context.close(promise: nil)
+            return
+        }
+
+        let reply = displayReply(on: context)
+        guard login.authenticated, let display else {
+            reply(DisplayReply(id: request.id, error: "Extended Desktop requires a Mac username and password login."))
+            return
+        }
+        if request.subscribe {
+            guard !subscribed else { return }
+            subscribed = true
+        } else {
+            let now = NIODeadline.now()
+            if let lastResize, now < lastResize + .milliseconds(300) {
+                reply(DisplayReply(id: request.id, error: "Please wait a moment before resizing again."))
+                return
+            }
+            lastResize = now
+        }
+        DispatchQueue.main.async { [client] in
+            display.apply(request, from: client, reply: reply)
+        }
+    }
+
+    private func displayReply(on context: ChannelHandlerContext) -> DisplaySession.Reply {
+        let loop = context.eventLoop
+        let bound = NIOLoopBound(context, eventLoop: loop)
+        return { response in
+            loop.execute {
+                guard bound.value.channel.isActive, let json = try? JSONEncoder().encode(response) else { return }
+                let message = WebSocketFrame(fin: true, opcode: .text, data: ByteBuffer(bytes: json))
+                bound.value.writeAndFlush(NIOAny(message), promise: nil)
+            }
+        }
+    }
+
     func write(context: ChannelHandlerContext, data: NIOAny, promise: EventLoopPromise<Void>?) {
-        let frame = WebSocketFrame(fin: true, opcode: .binary, data: unwrapOutboundIn(data))
+        let bytes = unwrapOutboundIn(data)
+        login.receive(bytes, fromServer: true)
+        let frame = WebSocketFrame(fin: true, opcode: .binary, data: bytes)
         context.write(wrapOutboundOut(frame), promise: promise)
     }
 }

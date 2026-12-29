@@ -1,238 +1,87 @@
-# MacRemote: Native macOS Remote Desktop
-## Technical and Product Specification · 3.0 draft
+# MacRemote architecture
 
-### 1. Goal and principles
-Control a Mac from Safari on an iPhone or iPad, using a small Mac app and the Screen Sharing service built into macOS.
+MacRemote is a sandboxed Swift 6 app that connects a browser to the Mac’s built-in Screen Sharing service. One paired client controls the current desktop at a time.
 
-- **LAN first.** Everything works on the local network, with no account or external service.
-- **Tailscale is optional.** It only adds access from outside. The app contains no Tailscale code.
-- **One security path.** LAN and Tailscale use the same listener and the same checks.
-- **No scripts.** Everything is set up in the app and in macOS or iOS settings.
-- **Least code.** Add a feature, module or protocol only when something real needs it.
+## Components
 
-Minimum: macOS 14, on a patched release (section 6).
-
-### 2. Behavior
-- **Main window:** On/Off, the devices with their state, and Add a Device, which opens the setup steps as a sheet. The app has a Dock icon. Closing the window keeps it running in the menu bar.
-- **Menu bar:** the same switch and devices for quick control, Reconnect, Add a Device and Open MacRemote, which lead to the window, and Quit.
-- **Both:** a problem is shown with a button to the setting that fixes it. The toggle is disabled while a change is in progress.
-- **Add a Device, steps 1 and 2:** AirDrop the certificate, then install and trust it on the phone. Once per device; both can be skipped, and are not needed for Tailscale.
-- **Add a Device, step 3:** scan the QR code. It holds `https://<mac>.local:8443/#<one-time code>`. The page removes the code from the address bar and makes its own device key, which it saves in `localStorage` once the Mac accepts it.
-- **Device control:** Disconnect ends the session. Remove also locks that device out until it scans a new code. Other devices are not affected.
-- **Touch controls:** noVNC's own interface, with a small style sheet on top: touch keyboard, Mac modifier keys, clipboard and scaling. The ⌥ button sends Meta, because macOS reads VNC's Alt as Command. Settings that do nothing on a Mac are hidden. The screen works like a trackpad: one finger slides the pointer from where it is, and every tap clicks at the pointer, because things on the Mac are small on a phone. A tap followed at once by a slide holds the button. Two fingers right-click and scroll. `finger.js` does this, because noVNC itself clicks under the finger. Three-finger swipes press Control and an arrow key, the macOS shortcuts for Mission Control and switching desktops, because VNC cannot send trackpad gestures. If the Mac sends no pointer image, `pointer.js` provides an arrow.
-- **Later connections:** open the bookmark, or scan the code under Reconnect. That code holds only the address, so it can be shown at any time: a device that was not added cannot use it. If Safari has cleared its storage, add the device again.
-- **Login:** noVNC asks for the macOS user name and password every time. MacRemote does not store them. The form is marked up so that Safari can fill it from the Passwords app with Face ID or Touch ID.
-- **One session:** a new authorized connection replaces the old one, so a dropped phone can always reconnect.
-- **Off:** closes the listener and the active session. It does not turn off macOS Screen Sharing, because macOS has no supported way for an app to do that. While MacRemote is off and Screen Sharing is on, the window and the menu say so, with a link to its settings.
-
-Out of scope until needed: launch at login, custom gestures, custom streaming, App Store distribution.
-
-### 3. Components
-```mermaid
-flowchart LR
-  subgraph phone["iPhone or iPad"]
-    web["Safari: index.html + noVNC"]
-  end
-  subgraph mac["Mac"]
-    subgraph app["MacRemote.app"]
-      ui["Window and menu bar"] --> model["AppModel"]
-      model --> gateway["Gateway"]
-      model --> identity["Identity"]
-      model --> devices["Devices"]
-      gateway --> devices
-      gateway --> bridge["VNCBridge"]
-    end
-    files[("Certificate + device list")]
-    vnc["macOS Screen Sharing"]
-    serve["Tailscale Serve (optional)"]
-  end
-  web -->|"LAN: HTTPS/WSS :8443"| gateway
-  web -.->|"External: HTTPS/WSS :443"| serve
-  serve -.->|"HTTPS localhost:8443"| gateway
-  model --> files
-  bridge -->|"TCP 127.0.0.1:5900"| vnc
-```
-
-| File | Responsibility |
+| Layer | Technology and responsibility |
 |---|---|
-| `MacRemoteApp.swift` | App start and the menu bar control |
-| `MainView.swift`, `AddDeviceView.swift` | Main window and the guided setup |
-| `AppModel.swift` | On/off state, macOS version check, saved devices |
-| `Identity.swift` | Makes the certificate authority and renews the server certificate |
-| `Devices.swift` | Pure logic: may this upgrade request connect, and as which device? |
-| `Gateway.swift` | TLS listener, static files, WebSocket upgrade, the single session |
-| `VNCBridge.swift` | Byte relay with backpressure |
+| Mac interface | SwiftUI and Observation drive the window, menu bar and device list. Core Image creates QR codes. |
+| Access | `AppModel` coordinates startup and shutdown. `Devices` checks pairing. `Identity` uses CryptoKit and Swift Certificates for local trust. |
+| Transport | `Gateway` serves bundled files over HTTPS. SwiftNIO and NIOSSL handle TLS and WebSockets. `VNCBridge` relays bytes with backpressure. |
+| Displays | `DisplaySession` owns the monitor and tracks the pointer. `VirtualMonitor.m` isolates the undocumented CoreGraphics API behind an Objective-C bridge. |
+| Browser | HTML, CSS and JavaScript wrap noVNC. Canvas renders the desktop. Touch gestures, a floating toolbar and a web manifest support Safari and Home Screen use. |
 
-Dependencies point one way. There are no protocols, because each part has one implementation.
+[Dependencies and licenses](THIRD_PARTY_NOTICES.md) · [Setup and controls](README.md)
 
-### 4. Integration: connecting
+## Connection sequence
+
 ```mermaid
 sequenceDiagram
-  actor User
-  participant Web as Safari + noVNC
-  participant GW as Gateway
-  participant AP as Devices
-  participant VB as VNCBridge
-  participant VNC as Screen Sharing
-
-  User->>Web: Scan QR code or open bookmark
-  Web->>GW: GET / over HTTPS
-  GW-->>Web: index.html + noVNC
-  Web->>GW: WebSocket upgrade /ws with device key
-  GW->>AP: Check Origin, Host, device key or one-time code
-  alt Rejected
-    AP-->>GW: Deny
-    GW-->>Web: 403, port 5900 never contacted
-  else Allowed
-    AP-->>GW: Allow
-    GW->>GW: Close previous session, if any
-    GW-->>Web: 101 Switching Protocols
-    GW->>VB: Start relay
-    VB->>VNC: TCP connect 127.0.0.1:5900
-    VNC-->>Web: Login challenge, via bridge
-    User->>Web: macOS user name and password
-    Web->>VNC: Login response, via bridge
-    loop Until either side closes
-      Web->>VNC: Input, via bridge
-      VNC-->>Web: Screen updates, via bridge
+    participant B as Browser
+    participant G as MacRemote
+    participant S as Screen Sharing
+    B->>G: HTTPS GET / on port 8443
+    G-->>B: Bundled client
+    B->>G: WSS /ws with device key and optional code
+    alt Device accepted
+        G->>S: Open loopback connection on port 5900
+        B->>G: Mac login and input
+        G->>S: Relay VNC messages
+        S-->>G: Login result and framebuffer
+        G-->>B: Forward VNC responses
+        opt Extended Desktop after login
+            B->>G: Request viewport size
+            G-->>B: Display regions and pointer updates
+        end
+    else Device rejected
+        G-->>B: Refuse upgrade
     end
-  end
 ```
-The Tailscale path is identical. Serve only forwards the same requests to the Gateway.
 
-### 5. State
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> Off
-  Off --> On: turn on, checks pass
-  Off --> Failed: checks fail
-  On --> Off: turn off
-  On --> Failed: listener error
-  Failed --> Off: dismiss
-  state On {
-    direction LR
-    [*] --> Ready
-    Ready --> Connected: session starts
-    Connected --> Ready: session ends
-  }
-```
-`AppModel` is `@MainActor` and runs one change at a time. A new session that replaces an old one stays in Connected.
+The startup check separately probes Screen Sharing. A successful WebSocket upgrade replaces the previous connection, before macOS authenticates the user. **Connected** describes the transport. The Mac login remains a separate step.
 
-### 6. Security
-**TLS.** On first start the app creates a certificate authority (CA) that lasts 20 years, and the phone trusts it once. The CA signs a server certificate for this Mac's `.local` name, valid for 825 days, the longest iOS accepts. The app replaces the server certificate when less than a year is left or when the Mac's name changes. The phone does not notice, because the CA stays the same.
+- **Pairing.** The page removes the QR fragment and sends the one-time code and device key as WebSocket subprotocols. The gateway checks the path, HTTPS origin against Host and device authorization. Codes expire after five minutes, on use, on replacement or when the setup step closes.
+- **Reconnect.** The browser saves a random 256-bit key in local storage after the upgrade. The Mac stores a SHA-256 digest. Different origins and standalone web apps can have separate keys.
+- **Session.** Binary frames carry VNC. Text frames carry display controls after successful Apple Remote Desktop authentication. Request zero subscribes to mode changes. Later IDs associate replies with the current resize.
 
-The CA key must therefore stay on the Mac. It is limited in two ways:
-- A critical name constraint allows only names ending in `.local`, so it cannot vouch for a website. It is not limited to one name, so that renaming the Mac does not mean trusting it again. A program that could use the key could imitate other `.local` devices to phones that trust it.
-- The Secure Enclave creates and holds the key, so it cannot be copied to another computer. Macs without a Secure Enclave use a key file (mode 0600) in the app's container.
+## Display lifecycle
 
-A separate Bonjour name for MacRemote was rejected: it would need the Local Network permission.
+Extended Desktop starts at 1920 × 1080 when MacRemote switches on. The browser requests twice its usable CSS dimensions, preserving aspect ratio within 480–4096 pixels per side and 8,294,400 pixels total. Resize events settle for 450 ms. Text input and hidden pages defer requests.
 
-**Devices.** Each device makes its own 256-bit key. The Mac stores only its SHA-256 hash. A new device also needs the one-time code from the QR code: 128 random bits, kept in memory, replaced every 5 minutes, and dropped when it is used, when the step closes, or when MacRemote is switched off. noVNC sends both as WebSocket subprotocols: `["binary", "key.<device key>", "code.<code>"]`. `Web/main.js` adds them, because noVNC's interface has no setting for it. The server replies with `binary` only. The key never appears in a request URL, and because the browser does not attach it automatically, other sites cannot use it.
+The client matches the combined framebuffer against logical bounds, uniform 2× bounds or a Retina panel beside a 1× virtual monitor. The selected noVNC viewport drives both drawing and input. The switch changes only the viewport. The Mac samples pointer position at up to 30 Hz and sends changes in logical desktop coordinates.
 
-**Upgrade check.** All must pass before port 5900 is contacted:
-1. The path is `/ws`.
-2. `Origin` equals `https://` + `Host`.
-3. The device key is known, or the request also has the current one-time code.
-
-**Fixed rules**
-- The bridge target is always `127.0.0.1:5900`.
-- Never log keys, codes, headers or VNC data.
-- Static files are loaded once from the app bundle, so a request can only match a known path. They are sent with a same-origin CSP, `frame-ancestors 'none'` and `no-referrer`.
-- `main.js` fixes the host, port and path, so a link cannot point noVNC at another server.
-- Buffers are bounded, and at most 64 connections are open. A connection that sends nothing for 30 seconds is closed; a ping every 10 seconds keeps live sessions open.
-- No internet port forwarding.
-
-**App permissions.** The app runs as the user in the App Sandbox, and never as root. `MacRemote.entitlements` lists everything it may do:
-
-| Entitlement | Why |
+| Event | Result |
 |---|---|
-| `network.server` | Accept phones on port 8443 |
-| `network.client` | Connect to Screen Sharing on `127.0.0.1:5900` |
+| Client disconnects | Pointer updates stop. The extra monitor and its last size remain. |
+| Creation fails | Mirror Mac remains available. The saved preference survives. |
+| Resize fails | Fit the existing monitor. If no layout matches within six seconds, show all displays and offer retry. |
+| Mirror Mac, shutdown or listener failure | Release the extra monitor. Window placement is up to macOS. |
 
-Its files are in its own sandbox container, which needs no entitlement, and neither does the Secure Enclave. Accepting connections does not need the Local Network permission. The app needs no Screen Recording, Accessibility or Full Disk Access permission, because Screen Sharing does that work.
+**Compatibility limits.** The browser receives all displays. Mixed-density matching covers one physical panel and one virtual monitor. A macOS update can change the private display API. A noVNC update can change the internal clipping, scaling or cursor methods used by the client.
 
-**macOS Screen Sharing.** It listens on port 5900 on every interface, and macOS has no setting to limit it to the Mac itself. Blocking the port needs root, and a sandboxed app cannot install a helper that has it. So this is an accepted risk, reduced by:
-- Refuse to start below macOS 14.8.9, 15.7.9 or 26.6.1 on those release lines. These fix CVE-2026-65400, an authentication bypass.
-- Limit Screen Sharing to the required users, and turn off the separate VNC password.
-- Turn Screen Sharing off on networks that are not trusted.
+## Local data
 
-**Accepted risk.** A person who has an unlocked paired phone has its device key, but still needs the macOS login.
+The app has sandboxed network client and server entitlements. It checks the macOS version before starting the listener. Screen Sharing remains independently accessible while enabled. See [Apple’s Screen Sharing security update](https://support.apple.com/en-us/148170).
 
-### 7. Optional external access
-Install Tailscale on both devices, enable HTTPS certificates for the tailnet, then run once:
-```sh
-tailscale serve --bg --https=443 https+insecure://localhost:8443
-```
-`https+insecure` skips certificate validation only for the hop inside the Mac. Then scan the Tailscale QR code from the menu once. Do not use Tailscale Funnel, which is public.
+App data lives in `~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`. The display preference lives in UserDefaults.
 
-To remove it:
-```sh
-tailscale serve --bg --https=443 off
-```
+| File | Contents |
+|---|---|
+| `MacRemote Certificate.crt` | Public local certificate authority with a DNS name constraint for `local` |
+| `authority.key` | Secure Enclave key representation when available, otherwise a software signing key |
+| `server.pem` | Host certificate and exportable server private key |
+| `devices.json` | Device IDs, labels, key digests and last-use dates |
 
-### 8. Project structure
-```text
-MacRemote/
-  MacRemote.xcodeproj
-  MacRemote/
-    MacRemoteApp.swift
-    MainView.swift
-    AddDeviceView.swift
-    AppModel.swift
-    Identity.swift
-    Devices.swift
-    Gateway.swift
-    VNCBridge.swift
-    Assets.xcassets       # app icon
-    MacRemote.entitlements
-  MacRemoteTests/
-    DevicesTests.swift
-    GatewayTests.swift
-    VNCBridgeTests.swift
-    WebPageTests.swift
-  Web/
-    index.html            # noVNC's page, slightly changed
-    style.css             # the look, on top of noVNC's styles
-    main.js               # device key and fixed settings
-    arrows.js             # arrow keys and three-finger swipes
-    finger.js             # one finger as a trackpad
-    pointer.js            # the pointer, if the Mac sends none
-    novnc/                # pinned release, unmodified
-  .github/workflows/test.yml  # runs the tests on GitHub
-  Makefile
-  README.md
-  THIRD_PARTY_NOTICES.md
-```
-Swift packages: `swift-nio`, `swift-nio-ssl` and `swift-certificates`. Commit the `Package.resolved` file that Xcode creates, which pins their versions. No Node and no web build step.
+Keep both key files private. They use mode 0600. Startup checks certificate renewal and hostname changes. A replacement authority requires renewed trust on the phone.
 
-### 9. Files
-In the app's container, at `~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`: `MacRemote Certificate.crt` for the phone, `authority.key` with the CA key as protected by the Secure Enclave, `server.pem` with the server certificate and its key (both mode 0600), and `devices.json`.
+## Verification
 
-### 10. Acceptance
-- **Device tests:** an unknown key, a used, replaced or cancelled code, a removed device, a wrong or missing Origin, and a wrong path are all rejected.
-- **Gateway tests:** the real server with its real certificate, in front of a fake Screen Sharing.
-- **Certificate tests:** renewing and renaming change the server certificate but not the CA.
-- **Page tests:** `main.js` with a fake browser: pairing, reconnecting, a dead code, moving the pointer and three-finger swipes.
-- **Bridge tests against a mock server:** bytes match in both directions, a slow client does not grow memory, and closing either side closes both.
-- **Without Tailscale installed:** setup, connecting and reconnecting all work on the LAN.
-- **Rejected requests** never open a connection to port 5900.
-- **Off, Disconnect and Remove** end the active session within 1 second.
-- **Real devices:** login, typing, drag, lock screen, multiple displays, and Safari going to the background and back.
+Run `make test` or **⌘U** in Xcode. Swift Testing covers access, certificate renewal, gateway connections, relay behavior and display geometry. JavaScriptCore tests client logic with a simulated browser. Gateway integration tests require local sockets.
 
-### 11. Build order
-1. **Spike, no Swift:** noVNC, an off-the-shelf bridge and a test certificate on a real iPhone. Confirm Safari accepts the certificate for both HTTPS and WSS, and that macOS login works. Test with temporary settings and switch it off afterwards, because it has no device check.
-2. `Devices`, `Identity` and `VNCBridge`, with tests.
-3. `Gateway` and the web page.
-4. Main window, menu bar control and QR code.
-5. Optional: check the Tailscale path, including that Serve keeps the original `Host` header.
-6. Signing, Hardened Runtime and notarization, only if the app will be distributed.
+Before release or a noVNC update, check the following on a Mac and phone.
 
-### 12. References
-- https://github.com/novnc/noVNC
-- https://github.com/apple/swift-nio
-- https://github.com/apple/swift-nio-ssl
-- https://github.com/apple/swift-certificates
-- https://support.apple.com/102390 (trusting a certificate on iOS)
-- https://support.apple.com/103769 (iOS certificate requirements)
-- https://tailscale.com/docs/reference/tailscale-cli/serve
+1. Pair in Safari and from the Home Screen, reconnect, replace a session and revoke its key.
+2. Test Pro and Pro Max in both orientations. On Duo, fold, unfold and enter split view. Check the keyboard, safe areas and all toolbar actions.
+3. Move the Mac pointer across displays. Switch views, click near each corner and drag a window. Disconnect, reconnect and switch off.
+4. Check Mirror Mac, unavailable displays and recovery. If supporting Tailscale, verify Serve separately.

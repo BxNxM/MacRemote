@@ -16,6 +16,8 @@ struct MainView: View {
         VStack(spacing: 0) {
             header.padding(20)
             Divider()
+            displaySettings.padding(.horizontal, 20).padding(.vertical, 12)
+            Divider()
             if case .failed(let problem) = model.state {
                 ProblemView(problem: problem)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,6 +55,32 @@ struct MainView: View {
             Spacer()
             PowerSwitch(model: model).controlSize(.large)
         }
+    }
+
+    private var displaySettings: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("Display", selection: Binding(get: { model.displayMode }, set: model.setDisplayMode)) {
+                Text("Mirror Mac").tag(AppModel.DisplayMode.mirror)
+                Text("Extended Desktop").tag(AppModel.DisplayMode.extended)
+            }
+            .pickerStyle(.segmented)
+            if model.displayUnavailable {
+                HStack {
+                    Label("Using Mirror Mac. The extra display is unavailable.", systemImage: "exclamationmark.triangle")
+                    Spacer()
+                    Button("Retry", action: model.applyDisplayMode)
+                }
+                .font(.caption)
+            } else {
+                Text(model.displayMode == .extended
+                     ? "Keeps a second display between sessions. Turning MacRemote off removes it and may rearrange windows."
+                     : "Shares the existing Mac desktop. Your device scales the picture to fit its screen.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .disabled(model.isBusy)
     }
 
     @ViewBuilder private var devices: some View {

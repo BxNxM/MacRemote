@@ -12,12 +12,14 @@ struct DevicesTests {
         origin: String? = "https://mac.local:8443",
         key: String? = String(repeating: "a1", count: 32),
         code: String? = nil,
+        homeScreen: Bool = false,
         agent: String = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"
     ) -> AccessRequest? {
         var headers = HTTPHeaders([("User-Agent", agent)])
         if let host { headers.add(name: "Host", value: host) }
         if let origin { headers.add(name: "Origin", value: origin) }
-        let protocols = ["binary", key.map { "key." + $0 }, code.map { "code." + $0 }].compactMap { $0 }
+        var protocols = ["binary", key.map { "key." + $0 }, code.map { "code." + $0 }].compactMap { $0 }
+        if homeScreen { protocols.append("home-screen") }
         headers.add(name: "Sec-WebSocket-Protocol", value: protocols.joined(separator: ", "))
         return AccessRequest(path: path, headers: headers)
     }
@@ -28,6 +30,8 @@ struct DevicesTests {
 
     @Test func acceptsHomeAndTailscaleAddresses() {
         #expect(request()?.deviceName == "iPhone")
+        #expect(request(homeScreen: true)?.deviceName == "iPhone Web App")
+        #expect(request(key: nil, homeScreen: true) == nil)
         #expect(request(host: "mac.tail.ts.net", origin: "https://mac.tail.ts.net")?.deviceName == "iPhone (Tailscale)")
         #expect(request(agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")?.deviceName == "iPad")
     }
@@ -52,6 +56,15 @@ struct DevicesTests {
         #expect(connect(&list, key: otherKey, code: code) == nil)
         #expect(connect(&list)?.id == phone.id)
         #expect(list.devices.count == 1)
+    }
+
+    @Test func codeExpiresEvenIfTheSetupWindowHasNotRefreshed() throws {
+        var list = DeviceList()
+        let start = Date.now
+        let expired = try #require(request(code: list.makeCode(now: start)))
+        #expect(list.authorize(expired, now: start.addingTimeInterval(300)) == nil)
+        let fresh = try #require(request(code: list.makeCode(now: start)))
+        #expect(list.authorize(fresh, now: start.addingTimeInterval(299)) != nil)
     }
 
     @Test func rejectsUnknownDevicesAndDeadCodes() {

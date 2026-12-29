@@ -55,6 +55,10 @@ private struct MenuView: View {
             ForEach(model.devices.devices) { device in
                 DeviceRow(model: model, device: device)
             }
+            if model.displayUnavailable {
+                Label("Using Mirror Mac. Retry Extended Desktop in the main window.", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+            }
             if model.isOn {
                 if model.canReconnect { sheetButton("Reconnect", icon: "qrcode", opens: .reconnect) }
                 sheetButton("Add a Device", icon: "plus", opens: .addDevice)

@@ -1,16 +1,15 @@
 import UI from "./novnc/app/ui.js";
 
-// One finger works like a trackpad: sliding anywhere moves the pointer, and a tap clicks at the
-// pointer, not under the finger. So small things on a small screen are easy to hit.
-// A tap followed at once by a slide holds the button, to select or drag.
+// A tap clicks at the pointer. A second touch followed by a slide drags.
 const slideDistance = 8;
 const tapThenSlideTime = 250;
 const slowest = 0.7, fastest = 3, acceleration = 1.5;
 
-let screen = null;                  // noVNC's picture of the Mac
-let pointer = { x: 0.5, y: 0.5 };   // as a part of the screen, so that turning the phone keeps it in place
-let finger = null;                  // the last position of a single finger
-let action = null;                  // what that finger does: "move" or "drag"
+let screen = null;
+let pointer = { x: 0.5, y: 0.5 }; // Relative to the canvas across rotations.
+let pointerVisible = true;
+let finger = null;
+let action = null;
 let lastTap = -Infinity;
 let followsTap = false;
 let isOwnEvent = false;
@@ -23,8 +22,8 @@ function pointerPosition() {
     return { clientX: left + pointer.x * (width - 1), clientY: top + pointer.y * (height - 1) };
 }
 
-function showPointer() {
-    screen.dispatchEvent(new MouseEvent("mousemove", pointerPosition()));
+function sendPointerMove() {
+    if (screen) screen.dispatchEvent(new MouseEvent("mousemove", pointerPosition()));
 }
 
 // The same event that noVNC makes for a drag of its own.
@@ -46,17 +45,46 @@ function movePointer(next) {
     };
 }
 
-// Show the pointer in the middle after connecting, and keep it in place when the size changes.
-const sizes = new ResizeObserver(showPointer);
+// Rendering a host movement must never send a mouse event back to the Mac.
+function drawPointer() {
+    if (!screen) return;
+    if (!pointerVisible) return UI.rfb._cursor._hideCursor();
+    const { clientX, clientY } = pointerPosition();
+    UI.rfb._cursor.move(clientX, clientY);
+}
+
+export function followPointer(location, region) {
+    if (!screen || finger) return;
+    if (location && region) {
+        const x = location.x - region.x, y = location.y - region.y;
+        pointerVisible = x >= 0 && x < region.width && y >= 0 && y < region.height;
+        if (pointerVisible) pointer = { x: x / region.width, y: y / region.height };
+    } else {
+        pointerVisible = true;
+    }
+    drawPointer();
+}
+
+const sizes = new ResizeObserver(drawPointer);
 const container = document.getElementById("noVNC_container");
 let isConnected = false;
 new MutationObserver(() => {
     const wasConnected = isConnected;
     isConnected = document.documentElement.classList.contains("noVNC_connected");
-    if (!isConnected || wasConnected) return;
-    screen = container.querySelector("canvas");
-    pointer = { x: 0.5, y: 0.5 };
+    if (isConnected === wasConnected) return;
     sizes.disconnect();
+    finger = action = null;
+    lastTap = -Infinity;
+    followsTap = false;
+    if (!isConnected) {
+        screen = null;
+        return;
+    }
+    screen = container.querySelector("canvas");
+    pointerVisible = true;
+    pointer = { x: 0.5, y: 0.5 };
+    // The centered canvas can move without resizing when only the margins change.
+    sizes.observe(container);
     sizes.observe(screen);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
@@ -71,6 +99,8 @@ function endDrag() {
 container.addEventListener("touchstart", ({ touches, timeStamp }) => {
     endDrag();
     if (touches.length !== 1 || !isActive()) return;
+    pointerVisible = true;
+    drawPointer();
     finger = position(touches[0], timeStamp);
     action = null;
     followsTap = timeStamp - lastTap < tapThenSlideTime;
@@ -85,7 +115,7 @@ container.addEventListener("touchmove", ({ touches, timeStamp }) => {
         if (action === "drag") sendDrag("gesturestart");
     } else {
         movePointer(next);
-        if (action === "drag") sendDrag("gesturemove"); else showPointer();
+        if (action === "drag") sendDrag("gesturemove"); else sendPointerMove();
     }
     finger = next;
 }, options);

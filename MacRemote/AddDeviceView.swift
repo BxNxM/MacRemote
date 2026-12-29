@@ -95,7 +95,7 @@ private struct ScanStep: View {
         .task {
             while !Task.isCancelled {
                 code = model.makeCode()
-                try? await Task.sleep(for: .seconds(300))
+                try? await Task.sleep(for: .seconds(DeviceList.codeLifetime))
             }
             model.cancelCode()
         }
@@ -134,6 +134,7 @@ private struct AddressCode: View {
     var secret = ""
     @AppStorage("externalAddress") private var externalAddress = ""
     @State private var isExternal = false
+    @State private var copied = false
 
     var body: some View {
         VStack(spacing: 8) {
@@ -153,6 +154,17 @@ private struct AddressCode: View {
                     .background(.white, in: .rect(cornerRadius: 12))
                     .accessibilityLabel("Connection code")
                 Text(verbatim: "https://" + address).font(.callout.monospaced()).textSelection(.enabled)
+                if !secret.isEmpty {
+                    Button(copied ? "Pairing Link Copied" : "Copy Pairing Link") {
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        copied = pasteboard.setString("https://\(address)/\(secret)", forType: .string)
+                    }
+                    .onChange(of: address) { copied = false }
+                    .onChange(of: secret) { copied = false }
+                    Text("For the Home Screen web app. Keep this one-time link private.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
     }

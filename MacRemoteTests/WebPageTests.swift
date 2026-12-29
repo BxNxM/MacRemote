@@ -23,7 +23,48 @@ struct WebPageTests {
         let page = try load(savedKey: "phone")
         page.evaluateScript("var socket = new WebSocket('wss://mac')")
         #expect(text(page, "settings.defaults.autoconnect") == "true")
+        #expect(text(page, "settings.defaults.resize") == "scale")
         #expect(text(page, "socket.protocols.join()") == "binary,key.phone")
+    }
+
+    @Test func homeScreenPairsOnceAndReusesItsOwnDeviceKey() throws {
+        let page = try load(hash: "#" + code, standalone: true)
+        page.evaluateScript("var first = new WebSocket('wss://mac'); first.fire('open')")
+        #expect(text(page, "first.protocols[2]") == "code." + code)
+        let key = text(page, "saved.deviceKey")
+        let reopened = try load(savedKey: key, standalone: true)
+        #expect(text(reopened, "new WebSocket('wss://mac').protocols.join()") == "binary,key." + key + ",home-screen")
+    }
+
+    @Test func homeScreenPairingOnlyAcceptsThisMac() throws {
+        let page = try load()
+        page.evaluateScript("location.origin = 'https://mac.local:8443'")
+        #expect(text(page, "pairingCode(' https://Mac.local:8443/#\(code) ')") == code)
+        for link in ["https://other.local:8443/#" + code, "https://mac.local/#" + code,
+                     "https://mac.local:8443/#bad", "https://mac.local:8443/#" + code + "#other"] {
+            #expect(text(page, "pairingCode('\(link)')") == "null")
+        }
+    }
+
+    @Test func homeScreenLaunchUsesTheCleanRootAndBundledIcon() throws {
+        let manifest = try Data(contentsOf: Self.web.appending(path: "manifest.webmanifest"))
+        let fields = try #require(try JSONSerialization.jsonObject(with: manifest) as? [String: Any])
+        #expect(fields["start_url"] as? String == "/")
+        #expect(fields["display"] as? String == "standalone")
+        let icons = try #require(fields["icons"] as? [[String: String]])
+        let icon = try #require(icons.first?["src"])
+        #expect(icon == "/macremote.png")
+        #expect(FileManager.default.fileExists(atPath: Self.web.appending(path: String(icon.dropFirst())).path))
+    }
+
+    @Test func successfulReconnectDismissesThePairingOverlay() throws {
+        let page = try load(savedKey: "phone", standalone: true)
+        page.evaluateScript("new WebSocket('wss://mac').fire('close')")
+        #expect(page.exception == nil)
+        #expect(text(page, "!!overlay") == "true")
+        page.evaluateScript("new WebSocket('wss://mac').fire('open')")
+        #expect(page.exception == nil)
+        #expect(text(page, "overlay === null") == "true")
     }
 
     @Test func aDeadCodeSavesNothing() throws {
@@ -44,6 +85,69 @@ struct WebPageTests {
         #expect(text(page, "settings.defaults.show_dot") == "true")
         #expect(text(page, "JSON.stringify(settings.mandatory)")
             == #"{"host":"","port":0,"path":"ws","encrypt":true}"#)
+    }
+
+    @Test func virtualDisplayFitsBothOrientationsAndLimitsLargeRequests() throws {
+        let page = try load("display.js")
+        #expect(text(page, "JSON.stringify(resolution(390, 844, 2))") == #"{"width":780,"height":1688}"#)
+        #expect(text(page, "JSON.stringify(resolution(844, 390, 2))") == #"{"width":1688,"height":780}"#)
+        #expect(text(page, "resolution(3840, 2160, 2).width") == "3840")
+        #expect(text(page, "resolution(0, 844, 2)") == "null")
+    }
+
+    @Test func virtualViewportWaitsForScreenSharingAndTracksItsOrigin() throws {
+        let page = try load("display.js")
+        page.evaluateScript("""
+            var region = { x: 1920, y: 0, width: 780, height: 1688, desktopWidth: 2700, desktopHeight: 1688 };
+            var display = {
+                width: 1920, height: 1080, _viewportLoc: { x: 0, y: 0 },
+                viewportChangeSize(w, h) { this.size = [w, h]; },
+                viewportChangePos(x, y) { this._viewportLoc.x += x; this._viewportLoc.y += y; }
+            };
+            """)
+        #expect(text(page, "selectRegion(display, region)") == "false")
+        page.evaluateScript("display.width = 2700; display.height = 1688")
+        #expect(text(page, "selectRegion(display, region)") == "true")
+        #expect(text(page, "display.size.join()") == "780,1688")
+        page.evaluateScript("""
+            var main = { x: 0, y: 0, width: 1920, height: 1080, desktopWidth: 2700, desktopHeight: 1688 };
+            selectRegion(display, main);
+            """)
+        #expect(text(page, "display.size.join()") == "1920,1080")
+        #expect(text(page, "display._viewportLoc.x") == "0")
+        #expect(text(page, "selectRegion(display, region); display._viewportLoc.x") == "1920")
+    }
+
+    @Test func extendedDisplayMatchesPhoneWindowsAcrossRotationAndFolding() throws {
+        let page = try load("display.js")
+        page.evaluateScript("""
+            function checkViewport(w, h) {
+                const { width, height } = resolution(w, h, 2);
+                const logical = { x: 1728, y: 0, width, height,
+                    desktopWidth: 1728 + width, desktopHeight: Math.max(1117, height) };
+                const pixels = { x: 3456, y: 0, width, height,
+                    desktopWidth: 3456 + width, desktopHeight: Math.max(2234, height) };
+                const frame = { width: pixels.desktopWidth, height: pixels.desktopHeight };
+                const viewport = viewportFor(frame, logical, pixels);
+                return viewport.x === 3456 && viewport.y === 0 &&
+                       viewport.width === 2 * w && viewport.height === 2 * h;
+            }
+            """)
+        // Pro, Pro Max, Duo outer and inner screens, split view and Safari sidebar.
+        for (w, h) in [(402, 874), (874, 402), (440, 956), (956, 440),
+                       (382, 580), (594, 368), (669, 867), (951, 585), (385, 571), (867, 585)] {
+            #expect(text(page, "checkViewport(\(w), \(h))") == "true")
+        }
+    }
+
+    @Test func uniformRetinaScalingIncludesTheViewportOrigin() throws {
+        let page = try load("display.js")
+        page.evaluateScript("""
+            var logical = { x: 1728, y: 40, width: 880, height: 1912, desktopWidth: 2608, desktopHeight: 1952 };
+            var rect = viewportFor({width: 5216, height: 3904}, logical);
+            """)
+        #expect(text(page, "[rect.x, rect.y, rect.width, rect.height].join()") == "3456,80,1760,3824")
+        #expect(text(page, "viewportFor({width: 5216, height: 2234}, logical)") == "null")
     }
 
     @Test func theToolbarHasMacKeys() throws {
@@ -81,7 +185,7 @@ struct WebPageTests {
     @Test func aSlideMovesThePointerAndATapClicksThere() throws {
         let page = try load("finger.js")
         page.evaluateScript("connect()")
-        #expect(text(page, "sent.join(' ')") == "mousemove:400,200")  // visible before the first touch
+        #expect(text(page, "cursor") == "400,200")  // visible before the first touch
 
         page.evaluateScript("sent = []; slide(100, 300, 1000)")  // 100 to the right, slowly
         #expect(text(page, "sent.every((event) => event.startsWith('mousemove'))") == "true")
@@ -94,6 +198,42 @@ struct WebPageTests {
         page.evaluateScript("touch('touchstart', 1, 20, 20, 5000)")
         #expect(text(page, "gesture('gesturestart', 'onetap', 5050)") == "485,200")
         #expect(text(page, "gesture('gesturestart', 'twotap', 6000)") == "485,200")
+    }
+
+    @Test func hostPointerFollowsTheSelectedMonitorWithoutEchoingInput() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            connect();
+            var main = { x: 0, y: 0, width: 1512, height: 982 };
+            var extended = { x: 1512, y: 0, width: 800, height: 400 };
+            var mouse = { x: 1712, y: 300 };
+            followPointer(mouse, main);
+            """)
+        #expect(text(page, "cursor") == "hidden")
+        page.evaluateScript("followPointer(mouse, extended); resized(container)")
+        #expect(text(page, "cursor") == "200,300")
+        #expect(text(page, "sent.length") == "0")
+        #expect(text(page, "gesture('gesturestart', 'onetap', 1000)") == "200,300")
+        page.evaluateScript("slide(100, 300, 2000); followPointer(mouse, extended)")
+        #expect(text(page, "gesture('gesturestart', 'twotap', 3200)") == "285,300")
+    }
+
+    @Test func pointerFollowsTheDesktopThroughRotationAndRecentering() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("connect(); slide(100, 300, 1000); touch('touchend', 0, 0, 0, 2200)")
+        #expect(text(page, "sent.at(-1)") == "mousemove:485,200")
+        page.evaluateScript("""
+            remoteScreen.getBoundingClientRect = () => ({ left: 0, top: 300, width: 401, height: 201 });
+            resized(remoteScreen);
+            """)
+        #expect(text(page, "cursor") == "242,400")
+        page.evaluateScript("""
+            remoteScreen.getBoundingClientRect = () => ({ left: 0, top: 250, width: 401, height: 201 });
+            resized(container);
+            """)
+        #expect(text(page, "cursor") == "242,350")
+        page.evaluateScript("touch('touchstart', 1, 20, 20, 2950)")
+        #expect(text(page, "gesture('gesturestart', 'onetap', 3000)") == "242,350")
     }
 
     @Test func aSlideRightAfterATapHoldsTheButton() throws {
@@ -133,12 +273,16 @@ struct WebPageTests {
         page.evaluateScript(script)?.toString() ?? ""
     }
 
-    private func load(_ file: String = "main.js", hash: String = "", savedKey: String? = nil) throws -> JSContext {
+    private func load(
+        _ file: String = "main.js", hash: String = "", savedKey: String? = nil, standalone: Bool = false
+    ) throws -> JSContext {
         let script = try String(contentsOf: Self.web.appending(path: file), encoding: .utf8)
             .replacing(#/(?m)^import .*$/#, with: "")  // the fake browser provides these
+            .replacing("export function ", with: "function ")
 
         let page = try #require(JSContext())
         page.evaluateScript(Self.browser)
+        if standalone { page.evaluateScript("window.navigator = { standalone: true }") }
         page.evaluateScript("location.hash = '\(hash)'")
         if let savedKey { page.evaluateScript("saved.deviceKey = '\(savedKey)'") }
         page.evaluateScript("'use strict';" + script)  // as in a module
@@ -150,6 +294,11 @@ struct WebPageTests {
     var window = globalThis, saved = {}, messages = [], keys = [], settings = null;
     var UI = { start(options) { settings = options.settings; }, sendKey(...key) { keys.push(key); },
                rfb: { sendKey(...key) { keys.push(key); } } };
+    var cursor;
+    UI.rfb._cursor = {
+        move(x, y) { cursor = Math.round(x) + "," + Math.round(y); },
+        _hideCursor() { cursor = "hidden"; }
+    };
     var location = { hash: "", reload() {} };
     var history = { replaceState() {} };
     var localStorage = { getItem: (key) => saved[key] ?? null, setItem: (key, value) => { saved[key] = value; } };
@@ -185,22 +334,25 @@ struct WebPageTests {
     };
     var hasSession = false, connect = null;
     var MutationObserver = class {
-        constructor(callback) { connect = () => { hasSession = true; callback(); }; }
+        constructor(callback) { connect = () => { hasSession = true; callback(); resized(remoteScreen); }; }
         observe() {}
     };
+    var observed = new Map();
+    function resized(target) { observed.get(target)?.(); }
     var ResizeObserver = class {
         constructor(callback) { this.callback = callback; }
-        observe() { this.callback(); }
-        disconnect() {}
+        observe(target) { observed.set(target, this.callback); }
+        disconnect() { observed.clear(); }
     };
     var document = {
         querySelectorAll: () => [],
         getElementById: () => ({
+            reset() {}, setCustomValidity() {},
             addEventListener: (name, listener) => { listeners[name] = listener; },
             querySelector: () => remoteScreen,
         }),
-        createElement: () => ({ children: [], append(...items) { this.children.push(...items); } }),
-        body: { append: (message) => { messages.push(message.children[0].textContent); } },
+        createElement: () => ({ children: [], remove() {}, append(...items) { this.children.push(...items); } }),
+        body: { append: (message) => { if (message.children) messages.push(message.children[0].textContent); } },
         documentElement: { classList: { remove() {}, contains: () => hasSession } },
     };
     function addEventListener() {}

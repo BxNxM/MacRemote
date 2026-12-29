@@ -23,12 +23,31 @@ final class AppModel {
     private(set) var identity: Identity?
     private(set) var devices = DeviceList()
     private var gateway: Gateway?
+    private var display = DisplaySession()
+
+    enum DisplayMode: String { case mirror, extended }
+    private static let displayKey = "displayMode"
+    private(set) var displayMode: DisplayMode
+    private(set) var displayUnavailable = false
+
+    func setDisplayMode(_ mode: DisplayMode) {
+        displayMode = mode
+        UserDefaults.standard.set(mode.rawValue, forKey: Self.displayKey)
+        applyDisplayMode()
+    }
+
+    // Temporary fallback must not overwrite the user's preference.
+    func applyDisplayMode() {
+        displayUnavailable = isOn && !display.setExtended(displayMode == .extended)
+    }
 
     var isOn: Bool { gateway != nil }
     /// A device that was added before can use the address alone.
     var canReconnect: Bool { isOn && !devices.devices.isEmpty }
 
     init() {
+        let savedMode = UserDefaults.standard.string(forKey: Self.displayKey)
+        displayMode = savedMode.flatMap(DisplayMode.init(rawValue:)) ?? .extended
         if let data = try? Data(contentsOf: Self.devicesFile),
            let saved = try? JSONDecoder().decode([Device].self, from: data) {
             devices = DeviceList(devices: saved)
@@ -72,12 +91,15 @@ final class AppModel {
     }
 
     private func authorize(_ request: AccessRequest) -> Device.ID? {
+        let previous = devices
         guard let device = devices.authorize(request) else { return nil }
-        saveDevices()
+        guard saveDevices() else {
+            devices = previous
+            return nil
+        }
         return device.id
     }
 
-    @discardableResult
     private func saveDevices() -> Bool {
         do {
             try JSONEncoder().encode(devices.devices).write(to: Self.devicesFile, options: .atomic)
@@ -100,17 +122,20 @@ final class AppModel {
             try FileManager.default.createDirectory(
                 at: Self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             let identity = try Identity.loadOrCreate(host: name.lowercased() + ".local", in: Self.folder)
+            display = DisplaySession()
             gateway = try await Gateway.start(
                 .init(port: Self.port,
                       identity: identity.serverFile,
-                      webRoot: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Web")),
+                      webRoot: Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Web"),
+                      display: display),
                 authorize: { [weak self] request in await self?.authorize(request) },
-                onEvent: { [weak self] event in
-                    // The main queue keeps events in order.
+                onEvent: { [weak self, display] event in
                     DispatchQueue.main.async { [weak self] in
-                        MainActor.assumeIsolated { self?.handle(event) }
+                        guard let self, self.display === display else { return }
+                        self.handle(event)
                     }
                 })
+            applyDisplayMode()
             self.identity = identity
             state = .ready
         } catch let problem as Problem {
@@ -127,6 +152,8 @@ final class AppModel {
         gateway = nil
         state = .off
         devices.cancelCode()
+        display.stop()
+        displayUnavailable = false
         await stopping?.stop()
     }
 
@@ -140,7 +167,12 @@ final class AppModel {
         case .disconnected:
             state = .ready
         case .failed:
+            let failedGateway = gateway
+            display.stop()
+            displayUnavailable = false
+            devices.cancelCode()
             gateway = nil
+            Task { await failedGateway?.stop() }
             state = .failed(.listenerStopped)
         }
     }

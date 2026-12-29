@@ -31,7 +31,8 @@ struct AccessRequest: Sendable {
         let kind = if agent.contains("iPhone") { "iPhone" }
             else if agent.contains("iPad") || agent.contains("Macintosh") { "iPad" }  // iPadOS says Macintosh
             else { "Device" }
-        deviceName = hosts[0].lowercased().hasSuffix(".ts.net") ? kind + " (Tailscale)" : kind
+        let client = protocols.contains("home-screen") ? kind + " Web App" : kind
+        deviceName = hosts[0].lowercased().hasSuffix(".ts.net") ? client + " (Tailscale)" : client
     }
 }
 
@@ -46,29 +47,31 @@ struct Device: Codable, Equatable, Identifiable, Sendable {
 /// Only hashes are kept, so the saved list cannot be used to connect.
 struct DeviceList: Sendable {
     private(set) var devices: [Device] = []
-    private var codeHash: Data?
+    static let codeLifetime = 300
+    private var pairing: (hash: Data, expires: Date)?
 
     init(devices: [Device] = []) {
         self.devices = devices
     }
 
     /// Replaces any earlier code.
-    mutating func makeCode() -> String {
+    mutating func makeCode(now: Date = .now) -> String {
         let code = SymmetricKey(size: .bits128).withUnsafeBytes { bytes in
             bytes.map { String(format: "%02x", $0) }.joined()
         }
-        codeHash = Self.hash(code)
+        pairing = (Self.hash(code), now.addingTimeInterval(TimeInterval(Self.codeLifetime)))
         return code
     }
 
     mutating func cancelCode() {
-        codeHash = nil
+        pairing = nil
     }
 
     /// Returns the device that may connect. A valid code adds a new device, once.
     mutating func authorize(_ request: AccessRequest, now: Date = .now) -> Device? {
-        let hasCode = codeHash != nil && request.code.map(Self.hash) == codeHash
-        if hasCode { codeHash = nil }
+        if let pairing, now >= pairing.expires { cancelCode() }
+        let hasCode = pairing != nil && request.code.map(Self.hash) == pairing?.hash
+        if hasCode { pairing = nil }
 
         let keyHash = Self.hash(request.deviceKey)
         if let index = devices.firstIndex(where: { $0.keyHash == keyHash }) {

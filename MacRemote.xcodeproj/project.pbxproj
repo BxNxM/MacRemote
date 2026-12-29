@@ -40,6 +40,10 @@
 		4D52000000000000000000B7 /* NIOConcurrencyHelpers in Frameworks */ = {isa = PBXBuildFile; productRef = 4D52000000000000000000C4 /* NIOConcurrencyHelpers */; };
 		4D52000000000000000000D2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000D1 /* Assets.xcassets */; };
 		4D52000000000000000000B9 /* WebPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D52000000000000000000A5 /* WebPageTests.swift */; };
+		4D5200000000000000000110 /* DisplaySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000100 /* DisplaySession.swift */; };
+		4D5200000000000000000111 /* DisplaySession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000100 /* DisplaySession.swift */; };
+		4D5200000000000000000112 /* VirtualMonitor.m in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000101 /* VirtualMonitor.m */; };
+		4D5200000000000000000113 /* VirtualMonitor.m in Sources */ = {isa = PBXBuildFile; fileRef = 4D5200000000000000000101 /* VirtualMonitor.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -61,6 +65,9 @@
 		4D52000000000000000000A3 /* GatewayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayTests.swift; sourceTree = "<group>"; };
 		4D52000000000000000000D1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4D52000000000000000000A5 /* WebPageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebPageTests.swift; sourceTree = "<group>"; };
+		4D5200000000000000000100 /* DisplaySession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplaySession.swift; sourceTree = "<group>"; };
+		4D5200000000000000000101 /* VirtualMonitor.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = VirtualMonitor.m; sourceTree = "<group>"; };
+		4D5200000000000000000102 /* VirtualMonitor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = VirtualMonitor.h; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +121,9 @@
 				4D5200000000000000000003 /* Gateway.swift */,
 				4D5200000000000000000004 /* Devices.swift */,
 				4D52000000000000000000A1 /* Identity.swift */,
+				4D5200000000000000000100 /* DisplaySession.swift */,
+				4D5200000000000000000101 /* VirtualMonitor.m */,
+				4D5200000000000000000102 /* VirtualMonitor.h */,
 				4D5200000000000000000005 /* VNCBridge.swift */,
 				4D52000000000000000000D1 /* Assets.xcassets */,
 				4D52000000000000000000F2 /* MacRemote.entitlements */,
@@ -254,6 +264,8 @@
 				4D520000000000000000001A /* AppModel.swift in Sources */,
 				4D520000000000000000001B /* Gateway.swift in Sources */,
 				4D520000000000000000001C /* Devices.swift in Sources */,
+				4D5200000000000000000110 /* DisplaySession.swift in Sources */,
+				4D5200000000000000000112 /* VirtualMonitor.m in Sources */,
 				4D520000000000000000001D /* VNCBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -265,6 +277,8 @@
 				4D5200000000000000000031 /* AppModel.swift in Sources */,
 				4D5200000000000000000032 /* Gateway.swift in Sources */,
 				4D5200000000000000000033 /* Devices.swift in Sources */,
+				4D5200000000000000000111 /* DisplaySession.swift in Sources */,
+				4D5200000000000000000113 /* VirtualMonitor.m in Sources */,
 				4D5200000000000000000034 /* VNCBridge.swift in Sources */,
 				4D5200000000000000000035 /* DevicesTests.swift in Sources */,
 				4D52000000000000000000B3 /* Identity.swift in Sources */,
@@ -361,6 +375,8 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = MacRemote/VirtualMonitor.h;
 			};
 			name = Debug;
 		};
@@ -376,6 +392,8 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = MacRemote/VirtualMonitor.h;
 			};
 			name = Release;
 		};

@@ -1,122 +1,69 @@
 # MacRemote
 
-Use your Mac from Safari on an iPhone or iPad. Switch it on, scan a code, and log in. There is no app to install on the phone, and no script to run on the Mac.
+Control your Mac from Safari or a Home Screen web app on iPhone or iPad. MacRemote uses macOS Screen Sharing. On your home network, you need only the Mac app and a browser. [Tailscale](#away-from-home) is optional.
 
-It works on your home network by itself. [Tailscale](https://tailscale.com) is optional, for reaching your Mac when you are away.
+## First connection
 
-## How it works
+1. **Build the Mac app.** Use Xcode 26 or later. Open `MacRemote.xcodeproj` and press **Run**, or run `make build` and open `dist/MacRemote.app`. MacRemote checks for macOS 14.8.9+, 15.7.9+, 26.6.1+ or a later major release.
+2. **Enable Screen Sharing** in **System Settings → General → Sharing**. Limit access to the users who need it and leave the separate VNC password disabled.
+3. **Switch on MacRemote → Add a Device**. AirDrop the certificate to your phone. Install the profile in Settings, then [enable full trust](https://support.apple.com/102390) in **General → About → Certificate Trust Settings**. Only trust a certificate received directly from your Mac.
+4. **Scan the QR code** on the same network and sign in with your Mac username and password. The pairing link is private, works once and expires after five minutes. Keep the code screen open until connected.
 
-```text
-Safari on the phone ──HTTPS──▶ MacRemote ──▶ macOS Screen Sharing
+Next time, open the bookmarked page or scan **Reconnect**. Only one device can be connected. A new connection replaces the previous one.
+
+### Add to Home Screen
+
+In Safari, choose **Share → Add to Home Screen**, enable **Open as Web App** if offered and tap **Add**. Launch MacRemote from the new icon.
+
+If the web app asks to pair, open **Add a Device** on the Mac and skip to the code. Choose the same network address, select **Copy Pairing Link**, then paste it into **Pair and Connect** on the phone. Use Universal Clipboard or copy the QR link with the phone’s camera. Safari and the web app may have separate device entries.
+
+## Displays
+
+| Mac setting | What you see |
+|---|---|
+| **Extended Desktop** (default) | A second monitor that stays attached between connections. Its size follows the available browser area as you rotate, fold or unfold the phone. |
+| **Mirror Mac** | The existing Mac desktop. Choose **Settings → Scaling mode → Local scaling** to fit the whole image. |
+
+In Extended Desktop, tap **↔** above the floating toolbar to reach a window on the main display. Blue means the main display is selected. Tap again to return. The Mac pointer appears when it enters the selected screen.
+
+**Both screens share one session.** The browser receives the combined desktop. Switching views gives no privacy isolation. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
+
+## Touch controls
+
+| Action | Gesture |
+|---|---|
+| Move the pointer | Slide one finger like a trackpad. Taps click at the pointer. |
+| Click, double-click or right-click | Tap once, twice or with two fingers |
+| Drag | Tap, then immediately touch again and slide |
+| Scroll | Slide two fingers |
+| Mission Control or app windows | Swipe up or down with three fingers |
+| Switch Spaces | Swipe left or right with three fingers |
+| Keyboard, Mac keys, clipboard or settings | Tap the round display button. Tap a modifier to hold it, then tap again to release. |
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Cannot connect | Keep the Mac awake, check Screen Sharing and use the same local network. After a rename, scan the new address. |
+| Certificate warning | Check the address and repeat the trust step. A replacement Mac needs its own certificate. |
+| Pairing fails | Scan a fresh code. If browser data was cleared, remove the old device entry and pair again. |
+| Both displays appear together | Choose **Settings → Retry Extended Desktop** on the phone. If the Mac reports an unavailable display, click **Retry** on the Mac. |
+| Three-finger gestures do nothing | Check **Keyboard → Keyboard Shortcuts → Mission Control** or use ⌃ and an arrow in the toolbar. |
+
+## Away from home
+
+Install Tailscale on both devices, sign in and enable [tailnet HTTPS](https://tailscale.com/kb/1153/enabling-https). Certificate issuance makes the machine’s DNS name public. On the Mac, run [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) in the background.
+
+```sh
+tailscale serve --bg --https=443 https+insecure://localhost:8443
 ```
 
-macOS already includes a screen sharing server. MacRemote adds what a phone needs to use it safely:
+Serve terminates HTTPS and skips certificate verification on the local hop to MacRemote. In **Add a Device**, skip to the code, choose **Tailscale**, enter the Mac’s `.ts.net` name and pair. Stop sharing through Serve with `tailscale serve --bg --https=443 off`. Avoid public Funnel access and router port forwarding.
 
-- a web page with touch controls, based on [noVNC](https://github.com/novnc/noVNC)
-- encryption, using a certificate made on your Mac that each phone trusts once
-- a list of allowed devices, checked before anything reaches Screen Sharing
+## Access and removal
 
-A device needs to be on that list, and you still log in with your macOS user name and password.
+- **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each Safari, Home Screen and Tailscale entry you want to revoke.
+- **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed.
+- **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, also delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
 
-## Requirements
-
-- A Mac on macOS 14.8.9, 15.7.9, 26.6.1 or later. Older releases have a serious Screen Sharing flaw (CVE-2026-65400), so MacRemote will not start on them.
-- Xcode 26 or later, to build the app.
-- An iPhone or iPad with a current version of Safari.
-
-## Set up
-
-1. **Build the app.** Run `make build`, move `dist/MacRemote.app` to your Applications folder, and open it. Or open `MacRemote.xcodeproj` in Xcode and press **Run**. Its window opens, and a display icon appears in the menu bar for quick control.
-2. **Switch it on.** If Screen Sharing is off, MacRemote offers a button to its settings. Allow only the users who need it, and leave the VNC password option off.
-3. **Choose Add a Device** in the window and follow the three steps:
-   - **Send the certificate** to the phone with AirDrop.
-   - **Trust this Mac.** In Settings on the phone, install the certificate, then switch it on under **General > About > Certificate Trust Settings**.
-   - **Scan to connect.** Scan the code with the phone's camera, and log in with your macOS user name and password.
-
-You trust the certificate once per phone. MacRemote renews what is behind it by itself, and renaming the Mac does not affect it. It only works for names on your home network that end in `.local`, never for websites.
-
-## Use it
-
-Next time, choose **Reconnect** in MacRemote and scan the code, or bookmark the page on the phone and open that. Then log in. If Safari offers to save the login, accept, and Face ID or Touch ID can fill it in from then on. You can also add it yourself in the Passwords app.
-
-| To do this | Do this |
-|---|---|
-| Move the pointer | Slide one finger anywhere, as on a trackpad. Slide faster to go further |
-| Click, double-click, right-click | Tap, tap twice, or tap with two fingers. This clicks at the pointer, not under your finger |
-| Select text, or move windows and files | Tap, then touch again right away and slide |
-| Scroll | Slide two fingers |
-| See all windows (Mission Control), or the current app's windows | Swipe up or down with three fingers |
-| Switch between desktops | Swipe left or right with three fingers |
-| Type, or use ⌘ ⌥ ⌃ ⇥ ⎋, the arrow keys and the clipboard | Open the toolbar at the edge of the phone's screen. Tap ⌘, ⌥ or ⌃ to hold it, and again to let go |
-| See who is connected | Open the window, or click the menu bar icon; the icon also changes while a device is connected |
-| End a session | **Disconnect**, next to the device. It may connect again |
-| Lock a device out, for example if it is lost | **⋯ > Remove**, next to the device |
-| Switch to another device | Connect with it; it replaces the first one |
-| Stop all access through MacRemote | Switch it off, or quit it. Closing the window keeps it running in the menu bar |
-
-## Away from home (optional)
-
-1. Install Tailscale on the Mac and the phone, and sign in on both.
-2. Turn on [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) for your tailnet. This lists the Mac's Tailscale name in a public log.
-3. On the Mac, run:
-   ```sh
-   tailscale serve --bg --https=443 https+insecure://localhost:8443
-   ```
-   `https+insecure` only affects the hop inside your Mac. The connection from the phone is still fully checked.
-4. In **Add a Device**, skip to the code, choose **Tailscale**, enter the Mac's `ts.net` name, and scan the code.
-
-To stop it, run `tailscale serve --bg --https=443 off`. Do not use Tailscale Funnel: it is open to the whole internet.
-
-## Security
-
-- **Each device has its own key.** It is made on the device, and the Mac keeps only a fingerprint of it.
-- **The code works once** and changes every 5 minutes. Do not show it to others.
-- **The certificate's key cannot leave your Mac.** The Secure Enclave protects it, on every Mac that has one.
-- **MacRemote has few permissions.** It runs in the macOS App Sandbox, without administrator rights. It can use the network and its own folder, and cannot read your other files.
-- **Never forward ports** on your router to MacRemote or Screen Sharing.
-- **Screen Sharing is a separate way in.** While it is on, other devices on your network can reach its login on port 5900, even when MacRemote is off. macOS lets only you switch it, so MacRemote reminds you when it is still on. Use a strong macOS password, and turn Screen Sharing off on networks you do not trust.
-
-## Files and removal
-
-MacRemote keeps its certificate, keys and device list in one private folder:
-
-`~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`
-
-Do not share `server.pem` or `authority.key`. `MacRemote Certificate.crt` is public.
-
-- **Start over:** quit MacRemote, delete that folder, and add your devices again.
-- **Remove completely:** also delete the app, and turn off Screen Sharing if you do not need it.
-- **On each phone:** delete the old certificate in **Settings > General > VPN & Device Management**.
-
-## If something goes wrong
-
-| Problem | Try this |
-|---|---|
-| "Turn on Screen Sharing" | Turn it on in Sharing settings, then switch MacRemote on again |
-| Safari says the connection is not private | Repeat **Trust this Mac**, including Certificate Trust Settings |
-| Three-finger swipes do nothing | On the Mac, check **Keyboard > Keyboard Shortcuts > Mission Control** in System Settings. If the phone takes the swipe for itself, tap ⌃ and then an arrow in the toolbar |
-| The phone cannot find the Mac | Use the same network, not a guest network, and keep the Mac awake |
-| "This code no longer works" | Scan the code that MacRemote shows now |
-| The phone asks you to add it again | Safari cleared its data. Remove the old entry, then add the device |
-| It stopped working after renaming the Mac | The address has changed. Choose **Add a Device**, skip to the code, and scan it. There is no need to trust the certificate again |
-| It stopped working after moving to a new Mac | The new Mac has its own certificate; add the device from the start |
-
-## For developers
-
-Press **⌘U** in Xcode to run the tests, or run `make test`. GitHub runs them for every pull request and every push to `main`. The design and security decisions are in [the specification](MacRemote-Swift-SPEC-3.0-draft.md).
-
-| Part | What it does |
-|---|---|
-| `MacRemoteApp.swift` | App start and the menu bar control |
-| `MainView.swift`, `AddDeviceView.swift` | Main window and the guided setup |
-| `AppModel.swift` | On/off state, startup checks, saved devices |
-| `Identity.swift` | Makes and renews the certificates |
-| `Devices.swift` | Decides who may connect |
-| `Gateway.swift` | HTTPS server and the single session |
-| `VNCBridge.swift` | Passes data between the phone and Screen Sharing |
-| `MacRemote.entitlements` | Everything the app is allowed to do |
-| `Web/` | The page, its style, and an unmodified copy of noVNC |
-
-To update noVNC, replace the contents of `Web/novnc` with `app`, `core`, `vendor`, `package.json` and `LICENSE.txt` from the new release. Then compare its `vnc.html` with `Web/index.html`, which differs only in the title, the `<base>` line, `style.css`, `main.js`, the login form, the Mac keys and the hidden settings. Check that the pointer is still an arrow: `pointer.js` replaces an image inside noVNC.
-
-Third-party licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+[Architecture and testing](MacRemote-Swift-SPEC-3.0-draft.md) · [Third-party components](THIRD_PARTY_NOTICES.md)

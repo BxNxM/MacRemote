@@ -16,6 +16,7 @@ final class Gateway: Sendable {
         /// A PEM file with the server certificate and its key.
         let identity: URL
         let webRoot: URL
+        var display: DisplaySession?
     }
 
     private struct State {
@@ -74,7 +75,7 @@ final class Gateway: Sendable {
                         upgradePipelineHandler: { channel, _ in
                             guard let id = device.value else { return channel.close() }
                             return startSession(on: channel, for: id, vncPort: configuration.vncPort,
-                                                state: state, onEvent: onEvent)
+                                                display: configuration.display, state: state, onEvent: onEvent)
                         })
                     let http = HTTPHandler(assets: assets)
                     let pipeline = channel.pipeline.syncOperations
@@ -134,6 +135,7 @@ final class Gateway: Sendable {
         on channel: Channel,
         for device: Device.ID,
         vncPort: Int,
+        display: DisplaySession?,
         state: NIOLoopBoundBox<State>,
         onEvent: @escaping @Sendable (Event) -> Void
     ) -> EventLoopFuture<Void> {
@@ -145,7 +147,7 @@ final class Gateway: Sendable {
             state.value.session = nil
             onEvent(.disconnected)
         }
-        return VNCBridge.connect(channel, toLocalPort: vncPort).flatMapErrorThrowing { error in
+        return VNCBridge.connect(channel, toLocalPort: vncPort, display: display).flatMapErrorThrowing { error in
             channel.close(promise: nil)
             throw error
         }
@@ -157,6 +159,7 @@ private struct WebAssets: Sendable {
     struct File { let type: String; let body: ByteBuffer }
 
     private static let types = [
+        "webmanifest": "application/manifest+json",
         "html": "text/html; charset=utf-8", "js": "text/javascript", "css": "text/css",
         "json": "application/json", "svg": "image/svg+xml", "png": "image/png",
         "ico": "image/x-icon", "ttf": "font/ttf", "woff": "font/woff", "woff2": "font/woff2",
