@@ -4,7 +4,7 @@ import SwiftUI
 struct MainView: View {
     static let windowID = "main"
 
-    let model: AppModel
+    @Bindable var model: AppModel
     @Binding var sheet: Sheet?
 
     enum Sheet: Identifiable {
@@ -59,7 +59,7 @@ struct MainView: View {
 
     private var displaySettings: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Picker("Display", selection: Binding(get: { model.displayMode }, set: model.setDisplayMode)) {
+            Picker("Display", selection: $model.displayMode) {
                 Text("Mirror Mac").tag(AppModel.DisplayMode.mirror)
                 Text("Extended Desktop").tag(AppModel.DisplayMode.extended)
             }

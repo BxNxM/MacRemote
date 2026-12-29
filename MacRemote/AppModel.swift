@@ -27,14 +27,13 @@ final class AppModel {
 
     enum DisplayMode: String { case mirror, extended }
     private static let displayKey = "displayMode"
-    private(set) var displayMode: DisplayMode
-    private(set) var displayUnavailable = false
-
-    func setDisplayMode(_ mode: DisplayMode) {
-        displayMode = mode
-        UserDefaults.standard.set(mode.rawValue, forKey: Self.displayKey)
-        applyDisplayMode()
+    var displayMode: DisplayMode {
+        didSet {
+            UserDefaults.standard.set(displayMode.rawValue, forKey: Self.displayKey)
+            applyDisplayMode()
+        }
     }
+    private(set) var displayUnavailable = false
 
     // Temporary fallback must not overwrite the user's preference.
     func applyDisplayMode() {
