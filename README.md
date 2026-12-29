@@ -1,19 +1,49 @@
-# MacRemote
+<p align="center">
+  <img src="Web/macremote.png" width="82" alt="">
+</p>
 
-Control your Mac from Safari or a Home Screen web app on iPhone, iPad or another Mac. MacRemote uses macOS Screen Sharing. On your home network, you need only the Mac app and a browser. [Tailscale](#away-from-home) is optional.
+<h1 align="center">MacRemote</h1>
+
+<p align="center">
+  <strong>Control your Mac or give it a second screen.</strong><br>
+  Run MacRemote on your Mac. Connect from a browser on your iPhone, iPad or another Mac.
+</p>
+
+<p align="center">
+  <img src="media/mac-app.png" width="416" alt="Host Mac running MacRemote with Extended Desktop selected and an iPad connected">
+  <img src="media/client-open.png" width="416" alt="Client device showing a note on the remote Mac desktop with the touch toolbar open">
+</p>
+
+<p align="center">
+  <strong>Host Mac</strong> · Manage devices and displays.<br>
+  <strong>Client device</strong> · Control the Mac from your browser.
+</p>
+
+> [!NOTE]
+> MacRemote is a human-directed, AI-assisted project, designed and developed in collaboration with OpenAI Codex. Security and privacy are core design priorities. As with any remote access software, review the source code and use at your own risk.
+
+<p align="center">
+  <a href="#first-connection">Setup</a> ·
+  <a href="#displays">Displays</a> ·
+  <a href="#touch-controls">Gestures</a> ·
+  <a href="#away-from-home">Tailscale</a>
+</p>
 
 ## First connection
 
-1. **Build the Mac app.** Use Xcode 26 or later. Open `MacRemote.xcodeproj` and press **Run**, or run `make build` and open `dist/MacRemote.app`. MacRemote checks for macOS 14.8.9+, 15.7.9+, 26.6.1+ or a later major release.
-2. **Enable Screen Sharing** in **System Settings → General → Sharing**. Limit access to the users who need it and leave the separate VNC password disabled.
-3. **Switch on MacRemote → Add a Device**. AirDrop the certificate to your phone. Install the profile in Settings, then [enable full trust](https://support.apple.com/102390) in **General → About → Certificate Trust Settings**. Only trust a certificate received directly from your Mac.
-4. **Scan the QR code** on the same network and sign in with your Mac username and password. The pairing link is private, works once and expires after five minutes. Keep the code screen open until connected.
+MacRemote uses built-in macOS Screen Sharing. Start on the **host Mac**, the computer you want to control.
 
-Next time, open the bookmarked page or scan **Reconnect**. Only one device can be connected. A new connection replaces the previous one.
+1. **Build the app.** Use Xcode 26 or later. Open `MacRemote.xcodeproj` and press **Run**, or run `make build` and open `dist/MacRemote.app`. MacRemote checks for macOS 14.8.9+, 15.7.9+, 26.6.1+ or a later major release.
+2. **Enable Screen Sharing** in **System Settings → General → Sharing**. Limit access to the users who need it and leave the separate VNC password disabled.
+3. **Switch on MacRemote** and choose **Add a Device**. AirDrop the certificate to your client device. Only trust a certificate received directly from your host Mac.
+
+On an **iPhone or iPad**, install the profile in Settings, then [enable full trust](https://support.apple.com/102390) in **General → About → Certificate Trust Settings**. Scan the QR code on the same network and sign in with your host Mac username and password. To use a **Mac** as the client, [open the pairing link instead](#connect-from-another-mac).
+
+The pairing link is private, works once and expires after five minutes. Keep the code screen open until connected. Next time, open the bookmarked page or use **Reconnect**. Only one device can be connected. A new connection replaces the previous one.
 
 ### Connect from another Mac
 
-On the host, choose **Add a Device**. On the other Mac, open the certificate in Keychain Access, verify its source and set [trust for SSL](https://support.apple.com/guide/keychain-access/kyca11871/mac). On the host, choose **Copy Pairing Link**. Open the private link in Safari or Chrome on the other Mac. Use the mouse or trackpad and physical keyboard. The toolbar keeps **Mac keys** for shortcuts.
+On the client Mac, open the certificate in Keychain Access, verify its source and set [trust for SSL](https://support.apple.com/guide/keychain-access/kyca11871/mac). On the host, choose **Copy Pairing Link**. Open the private link in Safari or Chrome on the other Mac. Use the mouse or trackpad and physical keyboard. The toolbar keeps **Mac keys** for shortcuts.
 
 For a standalone client on macOS Sonoma or later, open the host address in Safari and choose [File → Add to Dock](https://support.apple.com/104996). Launch it from the Dock. If prompted, paste a fresh pairing link and choose **Pair and Connect**. The browser and Dock app can have separate pairings.
 
@@ -31,24 +61,35 @@ On a first launch or after site data is cleared, Safari may show its own error u
 
 ## Displays
 
-| Mac setting | What you see |
+| Host Mac setting | What the client sees |
 |---|---|
-| **Extended Desktop** (default) | A second monitor that stays attached between connections. Its size follows the available browser area as you rotate, fold or unfold the phone. |
+| **Extended Desktop** (default) | The second display stays attached between sessions while MacRemote is on. Its size follows the available browser area as you rotate, fold or unfold the phone. |
 | **Mirror Mac** | The whole Mac desktop scales automatically. Different screen proportions can leave black margins. |
 
-The toolbar stays on the right. On the Duo, it sits below the right-hand status icons. In unfolded landscape, the desktop fills the screen behind it. Drag the toolbar button up or down to reposition it.
+**Both screens share one session.** The browser receives the combined desktop. Switching views does not hide the other display from the client. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
 
-In Extended Desktop, tap **↔** above the floating toolbar to reach a window on the main display. Blue means the main display is selected. Tap again to return. The Mac pointer appears when it enters the selected screen.
+## Client toolbar
 
-For the Dock, choose **Bottom** and enable **Displays have separate Spaces** in System Settings → Desktop & Dock. Switching screens nudges the idle pointer to the bottom center once. If macOS keeps the Dock on the other screen, slide down against the bottom edge and pause.
+Tap the round **↓** display button on the right to open or close the toolbar. It turns blue when open. Drag it up or down to reposition it. On the Duo, it sits below the right-hand status icons.
 
-**Both screens share one session.** The browser receives the combined desktop. Switching views gives no privacy isolation. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
+In Extended Desktop, the **↔** display switch sits above the toolbar. Tap it to reach a window on the main display. **A blue ↔ means you’re viewing the main display.** Tap again to return to the extended desktop. The Mac pointer appears when it enters the selected screen.
 
-## Live metrics
+<p align="center">
+  <img src="media/client-closed.png" width="560" alt="Client device with the toolbar closed. The display switch remains above the toolbar button on the right.">
+</p>
 
-Under **Connected**, the Mac shows round-trip latency (ms), incoming VNC data across all displays (kb/s), and completed updates to the selected screen (fps). A static desktop can show 0 fps.
+**Dock placement** depends on macOS. On the host, choose **Bottom** and enable **Displays have separate Spaces** in **System Settings → Desktop & Dock**. When you switch displays, MacRemote tries to reveal the Dock by moving the idle pointer to the bottom center once. If the Dock stays on the other screen, slide down against the bottom edge and pause.
 
 ## Touch controls
+
+On an iPhone or iPad, use the screen like a trackpad. Slide one finger to move the pointer, then tap anywhere to click where the pointer is.
+
+<p align="center">
+  <img src="media/gestures.png" width="720" alt="Client gesture guide for moving, clicking, dragging, scrolling and switching windows and Spaces. Text instructions follow.">
+</p>
+
+<details>
+<summary>Gesture instructions and Mac keyboard shortcuts</summary>
 
 | Action | Gesture |
 |---|---|
@@ -56,19 +97,21 @@ Under **Connected**, the Mac shows round-trip latency (ms), incoming VNC data ac
 | Click, double-click or right-click | Tap once, twice or with two fingers |
 | Drag | Tap, then immediately touch again and slide |
 | Scroll | Slide two fingers |
-| Mission Control or app windows | Swipe up or down with three fingers |
+| Mission Control or app windows | Swipe up with three fingers for Mission Control or down for app windows |
 | Switch Spaces | Swipe left or right with three fingers |
 | Keyboard, Mac keys, clipboard or settings | Tap the round display button. Choose ⌘ for Tab, Enter, Command, Option, Shift, Control and the four arrows. Tap a modifier to hold it, then tap again to release. |
 
-## Troubleshooting
+</details>
 
-| Symptom | What to check |
-|---|---|
-| Cannot connect | Keep the Mac awake, check Screen Sharing and use the same local network. After a rename, scan the new address. |
-| Certificate warning | Check the address and repeat the trust step. A replacement Mac needs its own certificate. |
-| Pairing fails | Scan a fresh code. If browser data was cleared, remove the old device entry and pair again. |
-| Both displays appear together | Choose **Settings → Retry Extended Desktop** on the phone. If the Mac reports an unavailable display, click **Retry** on the Mac. |
-| Three-finger gestures do nothing | Check **Keyboard → Keyboard Shortcuts → Mission Control** or use ⌃ and an arrow in the toolbar. |
+## Host controls and live metrics
+
+On the host Mac, open MacRemote in the menu bar to check the connection, disconnect a device or pair another one.
+
+<p align="center">
+  <img src="media/mac-menu.png" width="460" alt="Host Mac menu bar showing paired devices and live readings under the connected iPad">
+</p>
+
+Under **Connected**, the Mac shows round-trip latency (ms), VNC data received by the client across all displays (kb/s), and completed updates to the selected screen (fps). A static desktop can show 0 fps.
 
 ## Away from home
 
@@ -80,10 +123,20 @@ tailscale serve --bg --https=443 https+insecure://localhost:8443
 
 Serve terminates HTTPS and skips certificate verification on the local hop to MacRemote. In **Add a Device**, skip to the code, choose **Tailscale**, enter the Mac’s `.ts.net` name and pair. Stop sharing through Serve with `tailscale serve --bg --https=443 off`. Avoid public Funnel access and router port forwarding.
 
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Cannot connect | Keep the Mac awake, check Screen Sharing and use the same local network. If you renamed the host Mac, use its new address. |
+| Certificate warning | Check the address and repeat the trust step. A replacement Mac needs its own certificate. |
+| Pairing fails | Scan a fresh code. If browser data was cleared, remove the old device entry and pair again. |
+| Both displays appear together | Choose **Settings → Retry Extended Desktop** on the phone. If the Mac reports an unavailable display, click **Retry** on the Mac. |
+| Three-finger gestures do nothing | Check **Keyboard → Keyboard Shortcuts → Mission Control** or use ⌃ and an arrow in the toolbar. |
+
 ## Access and removal
 
 - **⋯ → Rename** changes the name shown on the Mac. The pairing and current connection stay active.
-- **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each Safari, Home Screen and Tailscale entry you want to revoke.
+- **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each browser, web app and Tailscale entry you want to revoke.
 - **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed.
 - **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, also delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
 
