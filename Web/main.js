@@ -13,6 +13,11 @@ if (window.navigator?.serviceWorker) {
 }
 
 const standalone = window.navigator?.standalone || window.matchMedia?.("(display-mode: standalone)").matches;
+// iPadOS can use the same desktop user agent as Safari on a Mac.
+const desktopMac = window.navigator?.userAgent?.includes("Macintosh") && navigator.maxTouchPoints === 0;
+const canPasteLink = standalone || desktopMac;
+if (desktopMac) document.getElementById("noVNC_mobile_buttons").hidden = true;
+
 const validCode = /^[0-9a-f]{32}$/;
 
 // Remove the one-time fragment before noVNC reads its settings.
@@ -36,7 +41,7 @@ function pairingCode(link) {
     return validCode.test(candidate) ? candidate : null;
 }
 
-// A Home Screen app can have a separate device key from Safari.
+// Standalone web apps can have a separate device key from the browser.
 function offerPairing(message) {
     const form = document.getElementById("pair_device");
     const input = document.getElementById("pair_link");
@@ -61,7 +66,7 @@ function offerPairing(message) {
 let overlay;
 function clearMessage() {
     if (!overlay) return;
-    if (standalone) {
+    if (canPasteLink) {
         const form = document.getElementById("pair_device");
         form.hidden = true;
         form.reset();
@@ -77,7 +82,7 @@ function showMessage(text) {
     const message = document.createElement("div");
     message.className = "macremote_message";
     message.append(Object.assign(document.createElement("p"), { textContent: text }));
-    if (standalone) offerPairing(message);
+    if (canPasteLink) offerPairing(message);
     overlay = message;
     document.body.append(message);
     for (const layer of document.querySelectorAll(".noVNC_center, #noVNC_container")) layer.inert = true;
@@ -106,11 +111,11 @@ async function connectionFailed(socket, ended = false) {
     if (currentSocket !== socket) return;
     UI.hideStatus();
     if (reachable && !isKnown) {
-        showMessage(standalone ? "Pairing failed. Copy a fresh link from your Mac."
+        showMessage(canPasteLink ? "Pairing failed. Copy a fresh link from your Mac."
             : "This code no longer works. Scan the one that MacRemote shows now.");
         return;
     }
-    const pairAgain = () => showMessage(standalone ? "Pair this web app again."
+    const pairAgain = () => showMessage(canPasteLink ? "Pair this device again."
         : "Choose Add a Device on your Mac and scan the new code.");
     showUnavailable({
         retry: () => UI.connect(),
@@ -141,6 +146,7 @@ window.WebSocket = new Proxy(WebSocket, {
         const protocols = ["binary", `key.${deviceKey}`];
         if (code) protocols.push(`code.${code}`);
         if (standalone) protocols.push("home-screen");
+        if (desktopMac) protocols.push("mac-desktop");
         const socket = new Socket(url, protocols);
         currentSocket = socket;
         loginRejected = false;
@@ -163,5 +169,5 @@ if (deviceKey) {
         mandatory: { host: "", port: 0, path: "ws", encrypt: true, resize: "scale", view_clip: false },
     } });
 } else {
-    showMessage(standalone ? "MacRemote" : "On your Mac, open MacRemote and choose Add a Device. Then scan the code.");
+    showMessage(canPasteLink ? "MacRemote" : "On your Mac, open MacRemote and choose Add a Device. Then scan the code.");
 }

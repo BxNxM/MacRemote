@@ -13,6 +13,7 @@ struct DevicesTests {
         key: String? = String(repeating: "a1", count: 32),
         code: String? = nil,
         homeScreen: Bool = false,
+        desktopMac: Bool = false,
         agent: String = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"
     ) -> AccessRequest? {
         var headers = HTTPHeaders([("User-Agent", agent)])
@@ -20,6 +21,7 @@ struct DevicesTests {
         if let origin { headers.add(name: "Origin", value: origin) }
         var protocols = ["binary", key.map { "key." + $0 }, code.map { "code." + $0 }].compactMap { $0 }
         if homeScreen { protocols.append("home-screen") }
+        if desktopMac { protocols.append("mac-desktop") }
         headers.add(name: "Sec-WebSocket-Protocol", value: protocols.joined(separator: ", "))
         return AccessRequest(path: path, headers: headers)
     }
@@ -34,6 +36,41 @@ struct DevicesTests {
         #expect(request(key: nil, homeScreen: true) == nil)
         #expect(request(host: "mac.tail.ts.net", origin: "https://mac.tail.ts.net")?.deviceName == "iPhone (Tailscale)")
         #expect(request(agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")?.deviceName == "iPad")
+    }
+
+    @Test func macBrowserAndDockUseDesktopNamesAndIcons() throws {
+        let agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+        var list = DeviceList()
+        let browser = try #require(request(code: list.makeCode(), desktopMac: true, agent: agent))
+        let browserDevice = list.authorize(browser)
+        let mac = try #require(browserDevice)
+        #expect(mac.displayName == "Mac" && mac.symbolName == "desktopcomputer")
+        let app = try #require(request(host: "mac.tail.ts.net", origin: "https://mac.tail.ts.net",
+                                       key: otherKey, code: list.makeCode(), homeScreen: true,
+                                       desktopMac: true, agent: agent))
+        let appDevice = list.authorize(app)
+        let dock = try #require(appDevice)
+        #expect(dock.displayName == "Mac Web App (Tailscale)")
+        #expect(dock.symbolName == "desktopcomputer")
+        #expect(list.devices.count == 2)
+    }
+
+    @Test(arguments: [true, false])
+    func previousMacPairingKeepsItsKeyAndOptionalLabel(renamed: Bool) throws {
+        let agent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+        var list = DeviceList()
+        let old = try #require(request(code: list.makeCode(), agent: agent))
+        let oldDevice = list.authorize(old)
+        let original = try #require(oldDevice)
+        #expect(original.symbolName == "ipad")
+        if renamed { try list.rename(original.id, to: "Desk") }
+        let current = try #require(request(desktopMac: true, agent: agent))
+        let currentDevice = list.authorize(current)
+        let mac = try #require(currentDevice)
+        #expect(mac.id == original.id && mac.keyHash == original.keyHash)
+        #expect(mac.displayName == (renamed ? "Desk" : "Mac"))
+        #expect(mac.symbolName == "desktopcomputer")
+        #expect(list.devices.count == 1)
     }
 
     @Test func rejectsOtherPagesAndPaths() {
@@ -76,6 +113,41 @@ struct DevicesTests {
         list.cancelCode()
         #expect(connect(&list, code: cancelled) == nil)
         #expect(list.devices.isEmpty)
+    }
+
+    @Test func renameSurvivesReloadAndReconnectWithoutChangingPairing() throws {
+        var list = DeviceList()
+        let code = list.makeCode()
+        let phone = try #require(connect(&list, code: code))
+        let original = try JSONEncoder().encode(list.devices)
+        #expect(!String(decoding: original, as: UTF8.self).contains("customName"))
+        list = DeviceList(devices: try JSONDecoder().decode([Device].self, from: original))
+        try list.rename(phone.id, to: "  Marcell’s Duo  ")
+        #expect(list.devices.first?.lastUsed == phone.lastUsed)
+        let saved = try JSONEncoder().encode(list.devices)
+        var restored = DeviceList(devices: try JSONDecoder().decode([Device].self, from: saved))
+        let returning = try #require(connect(&restored))
+        #expect(returning.displayName == "Marcell’s Duo")
+        #expect(returning.id == phone.id && returning.keyHash == phone.keyHash)
+        #expect(returning.name == "iPhone")
+        let nextCode = restored.makeCode()
+        #expect(connect(&restored, key: otherKey, code: nextCode)?.displayName == "iPhone")
+    }
+
+    @Test func renameKeepsDeviceNamesDistinct() throws {
+        var list = DeviceList()
+        let first = list.makeCode()
+        let phone = try #require(connect(&list, code: first))
+        try list.rename(phone.id, to: "IPHONE 2")
+        let second = list.makeCode()
+        let other = try #require(connect(&list, key: otherKey, code: second))
+        try list.rename(other.id, to: "iPhone")
+        for invalid in ["  ", "First\nSecond", " iPhone 2 "] {
+            #expect(throws: DeviceList.RenameError.self) { try list.rename(other.id, to: invalid) }
+        }
+        #expect(list.devices.map(\.displayName) == ["IPHONE 2", "iPhone"])
+        list.remove(phone.id)
+        #expect(throws: DeviceList.RenameError.self) { try list.rename(phone.id, to: "Removed") }
     }
 
     @Test func removingOneDeviceKeepsTheOthers() throws {

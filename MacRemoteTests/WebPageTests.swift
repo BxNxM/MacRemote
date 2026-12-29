@@ -27,6 +27,32 @@ struct WebPageTests {
         #expect(text(page, "socket.protocols.join()") == "binary,key.phone")
     }
 
+    @Test(arguments: [true, false])
+    func desktopMacOffersLinkPairingAndUsesHardwareKeyboard(standalone: Bool) throws {
+        let page = try load(standalone: standalone, macTouchPoints: 0)
+        #expect(text(page, "elements.noVNC_mobile_buttons.hidden") == "true")
+        #expect(text(page, "elements.pair_device.hidden") == "false")
+        page.evaluateScript("""
+            location.origin = "https://mac.local:8443";
+            history.replaceState = (_, title, path) => location.hash = path.slice(1);
+            elements.pair_link.value = location.origin + "/#\(code)";
+            elements.pair_device.onsubmit({ preventDefault() {} });
+            """)
+        #expect(text(page, "location.hash") == "#" + code)
+        let paired = try load(hash: "#" + code, standalone: standalone, macTouchPoints: 0)
+        paired.evaluateScript("var first = new WebSocket('wss://mac'); first.fire('open')")
+        let key = text(paired, "saved.deviceKey")
+        let reopened = try load(savedKey: key, standalone: standalone, macTouchPoints: 0)
+        let suffix = standalone ? ",home-screen,mac-desktop" : ",mac-desktop"
+        #expect(text(reopened, "new WebSocket('wss://mac').protocols.join()") == "binary,key." + key + suffix)
+    }
+
+    @Test func desktopUserAgentOnIPadKeepsTouchControls() throws {
+        let page = try load(savedKey: "tablet", macTouchPoints: 5)
+        #expect(text(page, "!!elements.noVNC_mobile_buttons?.hidden") == "false")
+        #expect(text(page, "new WebSocket('wss://mac').protocols.join()") == "binary,key.tablet")
+    }
+
     @Test func homeScreenPairsOnceAndReusesItsOwnDeviceKey() throws {
         let page = try load(hash: "#" + code, standalone: true)
         page.evaluateScript("var first = new WebSocket('wss://mac'); first.fire('open')")
@@ -410,7 +436,8 @@ struct WebPageTests {
     }
 
     private func load(
-        _ file: String = "main.js", hash: String = "", savedKey: String? = nil, standalone: Bool = false
+        _ file: String = "main.js", hash: String = "", savedKey: String? = nil, standalone: Bool = false,
+        macTouchPoints: Int? = nil
     ) throws -> JSContext {
         let script = try String(contentsOf: Self.web.appending(path: file), encoding: .utf8)
             .replacing(#/(?m)^import .*$/#, with: "")  // the fake browser provides these
@@ -423,7 +450,16 @@ struct WebPageTests {
             page.evaluateScript(offline.replacing("export ", with: ""))
             #expect(page.exception == nil)
         }
-        if standalone { page.evaluateScript("window.navigator = { standalone: true }") }
+        if standalone {
+            if macTouchPoints != nil {
+                page.evaluateScript("window.matchMedia = query => ({ matches: query === '(display-mode: standalone)' })")
+            } else {
+                page.evaluateScript("window.navigator = { standalone: true }")
+            }
+        }
+        if let macTouchPoints {
+            page.evaluateScript("window.navigator = { userAgent: 'Mozilla/5.0 (Macintosh)', maxTouchPoints: \(macTouchPoints) }")
+        }
         page.evaluateScript("location.hash = '\(hash)'")
         if let savedKey { page.evaluateScript("saved.deviceKey = '\(savedKey)'") }
         page.evaluateScript("'use strict';" + script)  // as in a module

@@ -29,7 +29,8 @@ struct AccessRequest: Sendable {
 
         let agent = headers["User-Agent"].first ?? ""
         let kind = if agent.contains("iPhone") { "iPhone" }
-            else if agent.contains("iPad") || agent.contains("Macintosh") { "iPad" }  // iPadOS says Macintosh
+            else if agent.contains("Macintosh") && protocols.contains("mac-desktop") { "Mac" }
+            else if agent.contains("iPad") || agent.contains("Macintosh") { "iPad" }
             else { "Device" }
         let client = protocols.contains("home-screen") ? kind + " Web App" : kind
         deviceName = hosts[0].lowercased().hasSuffix(".ts.net") ? client + " (Tailscale)" : client
@@ -38,9 +39,16 @@ struct AccessRequest: Sendable {
 
 struct Device: Codable, Equatable, Identifiable, Sendable {
     let id: UUID
-    let name: String
+    var name: String
     let keyHash: Data
     var lastUsed: Date
+    var customName: String?
+
+    var displayName: String { customName ?? name }
+    var symbolName: String {
+        if name.hasPrefix("Mac") { return "desktopcomputer" }
+        return name.hasPrefix("iPad") ? "ipad" : "iphone"
+    }
 }
 
 /// The devices that may connect, and the one-time code that adds another.
@@ -75,6 +83,10 @@ struct DeviceList: Sendable {
 
         let keyHash = Self.hash(request.deviceKey)
         if let index = devices.firstIndex(where: { $0.keyHash == keyHash }) {
+            // Older clients identified desktop Safari as iPad. Keep any user-supplied label.
+            if devices[index].name.hasPrefix("iPad"), request.deviceName.hasPrefix("Mac") {
+                devices[index].name = unusedName(request.deviceName)
+            }
             devices[index].lastUsed = now
             return devices[index]
         }
@@ -84,13 +96,38 @@ struct DeviceList: Sendable {
         return device
     }
 
+    enum RenameError: LocalizedError {
+        case missing, invalid, duplicate, saveFailed
+
+        var errorDescription: String? {
+            switch self {
+            case .missing: "This device is no longer paired."
+            case .invalid: "Enter a device name on one line."
+            case .duplicate: "Another device already uses this name."
+            case .saveFailed: "Couldn’t save the name. Try again."
+            }
+        }
+    }
+
+    mutating func rename(_ id: Device.ID, to proposedName: String) throws {
+        guard let index = devices.firstIndex(where: { $0.id == id }) else { throw RenameError.missing }
+        let name = proposedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !name.contains(where: { $0.isNewline }) else { throw RenameError.invalid }
+        guard !nameTaken(name, excluding: id) else { throw RenameError.duplicate }
+        devices[index].customName = name == devices[index].name ? nil : name
+    }
+
     mutating func remove(_ id: Device.ID) {
         devices.removeAll { $0.id == id }
     }
 
+    private func nameTaken(_ name: String, excluding id: Device.ID? = nil) -> Bool {
+        devices.contains { $0.id != id && $0.displayName.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
     private func unusedName(_ name: String) -> String {
         let names = [name] + (2...devices.count + 2).map { "\(name) \($0)" }
-        return names.first { name in !devices.contains { $0.name == name } } ?? name
+        return names.first { !nameTaken($0) } ?? name
     }
 
     private static func hash(_ secret: String) -> Data {

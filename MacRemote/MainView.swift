@@ -89,8 +89,8 @@ struct MainView: View {
                 "No Devices",
                 systemImage: "ipad.and.iphone",
                 description: Text(model.isOn
-                    ? "Add your iPhone or iPad to use this Mac from it."
-                    : "Switch on to use this Mac from your iPhone or iPad."))
+                    ? "Add an iPhone, iPad or another Mac to get started."
+                    : "Switch on to connect from an iPhone, iPad or another Mac."))
         } else {
             List(model.devices.devices) { device in
                 DeviceRow(model: model, device: device).padding(.vertical, 4)
@@ -205,6 +205,7 @@ struct ProblemView: View {
 struct DeviceRow: View {
     let model: AppModel
     let device: Device
+    @State private var renaming = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -220,13 +221,13 @@ struct DeviceRow: View {
 
     private var deviceControls: some View {
         HStack(spacing: 10) {
-            Image(systemName: device.name.hasPrefix("iPad") ? "ipad" : "iphone")
+            Image(systemName: device.symbolName)
                 .font(.title2)
                 .frame(width: 28)
                 .foregroundStyle(isConnected ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(device.name)
+                Text(device.displayName).lineLimit(1).help(device.displayName)
                 if isConnected {
                     Text("Connected").font(.caption).foregroundStyle(.green)
                 } else {
@@ -239,9 +240,11 @@ struct DeviceRow: View {
                 Button("Disconnect") { Task { await model.disconnect() } }
             }
             Menu {
+                Button("Rename…") { renaming = true }
+                Divider()
                 // A submenu, so that one stray click cannot remove a device.
                 Menu("Remove") {
-                    Button("Remove \(device.name)", role: .destructive) {
+                    Button("Remove \(device.displayName)", role: .destructive) {
                         Task { await model.remove(device) }
                     }
                 }
@@ -251,8 +254,53 @@ struct DeviceRow: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
+            .popover(isPresented: $renaming) {
+                RenameDeviceView(model: model, device: device)
+            }
         }
     }
 
     private var isConnected: Bool { model.state == .connected(device.id) }
+}
+
+private struct RenameDeviceView: View {
+    let model: AppModel
+    let device: Device
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var errorMessage: String?
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Rename Device").font(.headline)
+            TextField("Device name", text: $name)
+                .focused($editing)
+                .onChange(of: name) { errorMessage = nil }
+            if let errorMessage {
+                Text(errorMessage).font(.callout).foregroundStyle(.red)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Rename") {
+                    do {
+                        try model.rename(device.id, to: name)
+                        dismiss()
+                    } catch {
+                        errorMessage = error.localizedDescription
+                        editing = true
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+        }
+        .padding(16)
+        .frame(width: 280)
+        .onAppear {
+            name = device.displayName
+            editing = true
+        }
+    }
 }

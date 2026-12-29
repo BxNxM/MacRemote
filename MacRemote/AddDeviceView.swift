@@ -29,7 +29,7 @@ private struct SendStep: View {
 
     var body: some View {
         StepHeader(step: .send, title: "Send the certificate")
-        Text("Your iPhone or iPad uses it to recognise this Mac and keep the connection private. You do this once per device.")
+        Text("Your iPhone, iPad or Mac uses it to recognise this Mac. Send it once per device.")
             .foregroundStyle(.secondary)
         Button(action: send) {
             Label("Send with AirDrop", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
@@ -59,13 +59,18 @@ private struct TrustStep: View {
 
     var body: some View {
         StepHeader(step: .trust, title: "Trust this Mac")
-        Text("Open Settings on your iPhone or iPad:").foregroundStyle(.secondary)
+        Text("On iPhone or iPad, open Settings.").foregroundStyle(.secondary)
         VStack(alignment: .leading, spacing: 12) {
             Label("Tap **Profile Downloaded**, then **Install**.", systemImage: "1.circle.fill")
             Label("Go to **General > About > Certificate Trust Settings**.", systemImage: "2.circle.fill")
             Label("Switch on **MacRemote**.", systemImage: "3.circle.fill")
         }
         .fixedSize(horizontal: false, vertical: true)
+        DisclosureGroup("Connecting from another Mac") {
+            Text("On the other Mac, open the certificate in Keychain Access. Verify it came from this Mac, then open Trust and allow it for SSL.")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         HStack {
             Button("Back") { step = .send }
             Spacer()
@@ -82,10 +87,10 @@ private struct ScanStep: View {
     @State private var code = ""
 
     var body: some View {
-        StepHeader(step: .scan, title: "Scan to connect")
+        StepHeader(step: .scan, title: "Pair your device")
         VStack(spacing: 8) {
             if !code.isEmpty { AddressCode(model: model, secret: "#" + code) }
-            Text("Scan with the device's camera, then log in with your Mac user name and password.")
+            Text("Scan the code or open the pairing link on your other device. Sign in with this Mac’s user name and password.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Text("The code works once and changes every 5 minutes.")
@@ -116,7 +121,7 @@ struct ReconnectView: View {
         VStack(spacing: 16) {
             Text("Reconnect").font(.title3.bold())
             AddressCode(model: model)
-            Text("Scan with a device that you added before, then log in with your Mac user name and password.")
+            Text("On a paired device, scan the code or open the address above. Sign in with this Mac’s user name and password.")
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
@@ -162,7 +167,7 @@ private struct AddressCode: View {
                     }
                     .onChange(of: address) { copied = false }
                     .onChange(of: secret) { copied = false }
-                    Text("For the Home Screen web app. Keep this one-time link private.")
+                    Text("Keep this one-time link private.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

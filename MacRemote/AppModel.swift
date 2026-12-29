@@ -79,12 +79,21 @@ final class AppModel {
         await gateway?.closeSession()
     }
 
+    func rename(_ id: Device.ID, to name: String) throws {
+        let previous = devices
+        try devices.rename(id, to: name)
+        guard saveDevices() else {
+            devices = previous
+            throw DeviceList.RenameError.saveFailed
+        }
+    }
+
     /// Locks the device out until it scans a new code.
     func remove(_ device: Device) async {
         devices.remove(device.id)
         guard saveDevices() else {
             await stop()
-            state = .failed(.other("The device list could not be saved. \(device.name) may still be allowed."))
+            state = .failed(.other("The device list could not be saved. \(device.displayName) may still be allowed."))
             return
         }
         if state == .connected(device.id) { await disconnect() }

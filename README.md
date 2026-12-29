@@ -1,6 +1,6 @@
 # MacRemote
 
-Control your Mac from Safari or a Home Screen web app on iPhone or iPad. MacRemote uses macOS Screen Sharing. On your home network, you need only the Mac app and a browser. [Tailscale](#away-from-home) is optional.
+Control your Mac from Safari or a Home Screen web app on iPhone, iPad or another Mac. MacRemote uses macOS Screen Sharing. On your home network, you need only the Mac app and a browser. [Tailscale](#away-from-home) is optional.
 
 ## First connection
 
@@ -10,6 +10,12 @@ Control your Mac from Safari or a Home Screen web app on iPhone or iPad. MacRemo
 4. **Scan the QR code** on the same network and sign in with your Mac username and password. The pairing link is private, works once and expires after five minutes. Keep the code screen open until connected.
 
 Next time, open the bookmarked page or scan **Reconnect**. Only one device can be connected. A new connection replaces the previous one.
+
+### Connect from another Mac
+
+On the host, choose **Add a Device**. On the other Mac, open the certificate in Keychain Access, verify its source and set [trust for SSL](https://support.apple.com/guide/keychain-access/kyca11871/mac). On the host, choose **Copy Pairing Link**. Open the private link in Safari or Chrome on the other Mac. Use the mouse or trackpad and physical keyboard. The toolbar keeps **Mac keys** for shortcuts.
+
+For a standalone client on macOS Sonoma or later, open the host address in Safari and choose [File → Add to Dock](https://support.apple.com/104996). Launch it from the Dock. If prompted, paste a fresh pairing link and choose **Pair and Connect**. The browser and Dock app can have separate pairings.
 
 ### Add to Home Screen
 
@@ -76,6 +82,7 @@ Serve terminates HTTPS and skips certificate verification on the local hop to Ma
 
 ## Access and removal
 
+- **⋯ → Rename** changes the name shown on the Mac. The pairing and current connection stay active.
 - **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each Safari, Home Screen and Tailscale entry you want to revoke.
 - **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed.
 - **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, also delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
