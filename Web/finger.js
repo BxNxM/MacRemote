@@ -58,7 +58,9 @@ export function followPointer(location, region) {
     if (location && region) {
         const x = location.x - region.x, y = location.y - region.y;
         pointerVisible = x >= 0 && x < region.width && y >= 0 && y < region.height;
-        if (pointerVisible) pointer = { x: x / region.width, y: y / region.height };
+        if (pointerVisible) {
+            pointer = { x: x / region.width, y: y === region.height - 1 ? 1 : y / region.height };
+        }
     } else {
         pointerVisible = true;
     }

@@ -34,6 +34,8 @@ The toolbar stays on the right. On the Duo, it sits below the right-hand status 
 
 In Extended Desktop, tap **↔** above the floating toolbar to reach a window on the main display. Blue means the main display is selected. Tap again to return. The Mac pointer appears when it enters the selected screen.
 
+For the Dock, choose **Bottom** and enable **Displays have separate Spaces** in System Settings → Desktop & Dock. Switching screens nudges the idle pointer to the bottom center once. If macOS keeps the Dock on the other screen, slide down against the bottom edge and pause.
+
 **Both screens share one session.** The browser receives the combined desktop. Switching views gives no privacy isolation. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
 
 ## Touch controls

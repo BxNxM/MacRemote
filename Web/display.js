@@ -48,14 +48,40 @@ function showDisplayState(message, canRetry = false) {
     document.getElementById("display_options").hidden = !message;
 }
 
+// The last CSS pixel can be several framebuffer rows above the Dock.
+function viewportY(display, y, originalY) {
+    const { scale, _viewportLoc: viewport } = display;
+    if (scale > 0 && y >= Math.floor(viewport.h * scale) - 1) {
+        return viewport.y + viewport.h - 1;
+    }
+    return originalY.call(display, y);
+}
+
+function requestDock(rfb, lastMotion) {
+    if (document.hidden || rfb.viewOnly || rfb.dragViewport || rfb._mouseButtonMask ||
+        rfb._mouseMoveTimer || lastMotion == null || Date.now() - lastMotion < 500) return;
+
+    // One downward stroke only. Never chase the local mouse or click a Dock item.
+    const { scale, _viewportLoc: { w, h } } = rfb._display;
+    if (scale <= 0) return;
+    const center = w * scale / 2;
+    rfb._sendMouse(center, Math.max(0, h * scale - 12), 0);
+    rfb._sendMouse(center, h * scale - 1, 0);
+}
+
 function attach(rfb) {
     const socket = rfb._sock._websocket;
     const originalClip = rfb._updateClip;
+    const display = rfb._display;
+    const originalY = display.absY;
+    let lastMotion;
     let extended = false;
     let viewingMain = false;
     let location, visibleRegion;
     let sequence = 0;
     let target, layout, resizeTimer, timeout;
+
+    display.absY = y => visibleRegion ? viewportY(display, y, originalY) : originalY.call(display, y);
 
     function reset() {
         clearTimeout(timeout);
@@ -150,6 +176,7 @@ function attach(rfb) {
         }
         if (!target || response.id !== sequence) return;
         if (response.pointer) {
+            lastMotion = Date.now();
             location = response.pointer;
             if (visibleRegion) followPointer(location, visibleRegion);
             return;
@@ -171,6 +198,7 @@ function attach(rfb) {
         viewingMain = !viewingMain;
         updateClip(true);
         rfb._updateScale();
+        if (visibleRegion && location) requestDock(rfb, lastMotion);
         UI.showStatus(viewingMain ? "Main Display" : "Extended Desktop", "info", 1200);
     };
     retry.onclick = request;
@@ -188,6 +216,7 @@ function attach(rfb) {
         window.removeEventListener("resize", schedule);
         socket.removeEventListener("message", receive, true);
         switcher.onclick = retry.onclick = null;
+        display.absY = originalY;
         reset();
     };
 }

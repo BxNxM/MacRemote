@@ -191,6 +191,30 @@ struct WebPageTests {
         }
     }
 
+    @Test func dockStrokeReachesTheSelectedScreenAndYieldsToRecentMovement() throws {
+        let page = try load("display.js")
+        page.evaluateScript("""
+            var moves = [];
+            var frame = { scale: 0.5, _viewportLoc: { y: 80, w: 1760, h: 3824 } };
+            function originalY(y) { return this._viewportLoc.y + Math.floor(y / this.scale); }
+            var client = {
+                _display: frame,
+                _sendMouse(x, y, mask) { moves.push([x, viewportY(frame, y, originalY), mask]); }
+            };
+            Date.now = () => 1000;
+            requestDock(client, 900);
+            requestDock(client, undefined);
+            requestDock({ ...client, viewOnly: true }, 0);
+            requestDock({ ...client, _mouseButtonMask: 1 }, 0);
+            requestDock({ ...client, _mouseMoveTimer: 1 }, 0);
+            """)
+        #expect(text(page, "moves.length") == "0")
+        #expect(text(page, "viewportY(frame, 1910, originalY)") == "3900")
+        #expect(text(page, "requestDock(client, 0); JSON.stringify(moves)") == "[[440,3880,0],[440,3903,0]]")
+        page.evaluateScript("frame._viewportLoc = { y: 0, w: 3024, h: 1954 }; frame.scale = 0.25")
+        #expect(text(page, "viewportY(frame, 487, originalY)") == "1953")
+    }
+
     @Test func uniformRetinaScalingIncludesTheViewportOrigin() throws {
         let page = try load("display.js")
         page.evaluateScript("""
@@ -279,6 +303,8 @@ struct WebPageTests {
             followPointer(mouse, main);
             """)
         #expect(text(page, "cursor") == "hidden")
+        page.evaluateScript("followPointer({ x: 1712, y: 399 }, extended)")
+        #expect(text(page, "cursor") == "200,400")
         page.evaluateScript("followPointer(mouse, extended); resized(container)")
         #expect(text(page, "cursor") == "200,300")
         #expect(text(page, "sent.length") == "0")
