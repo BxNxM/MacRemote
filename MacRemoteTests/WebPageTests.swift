@@ -138,6 +138,47 @@ struct WebPageTests {
             == #"{"host":"","port":0,"path":"ws","encrypt":true,"resize":"scale","view_clip":false}"#)
     }
 
+    @Test func streamCountsCompletedVisibleUpdatesAndIgnoresControlTraffic() throws {
+        let page = try load("metrics.js")
+        page.evaluateScript("""
+            var time = 0, performance = { now: () => time };
+            var tick, receiveBytes, complete, reports = [];
+            function setInterval(fn) { tick = fn; }
+            function clearInterval() { tick = null; }
+            var connection = {
+                readyState: 1, bufferedAmount: 32, send(data) { reports.push(JSON.parse(data).stats); },
+                addEventListener(_, fn) { receiveBytes = fn; },
+                removeEventListener() { receiveBytes = null; }
+            };
+            var frame = {
+                _viewportLoc: {x:1920, y:0, w:780, h:1688},
+                pending: () => true, flush: () => ({ then(fn) { complete = fn; } })
+            };
+            var client = {
+                _display: frame,
+                _FBU: { x: 0, y: 0, width: 100, height: 100 },
+                _handleDataRect() { return true; },
+                _framebufferUpdate() { return true; }
+            };
+            var original = client._handleDataRect;
+            var stop = monitorStream(client, connection);
+            receiveBytes({data: {byteLength: 1000}});
+            receiveBytes({data: {byteLength: 500}});
+            receiveBytes({data: "control"});
+            client._handleDataRect(); client._framebufferUpdate();
+            client._FBU.x = 1910;
+            client._handleDataRect(); client._handleDataRect(); client._framebufferUpdate();
+            time = 1000; tick();
+            """)
+        #expect(text(page, "[reports[0].fps, reports[0].bps].join()") == "0,12000")
+        page.evaluateScript("complete(); time = 2000; tick()")
+        #expect(text(page, "JSON.stringify(reports[1])") == #"{"fps":1,"bps":0}"#)
+        page.evaluateScript("time = 3000; tick(); document.hidden = true; time = 4000; tick()")
+        page.evaluateScript("document.hidden = false; connection.bufferedAmount = 8192; time = 5000; tick()")
+        #expect(text(page, "[reports.length, reports[2].fps, reports[2].bps].join()") == "3,0,0")
+        #expect(text(page, "stop(); !tick && !receiveBytes && client._handleDataRect === original") == "true")
+    }
+
     @Test func virtualDisplayFitsBothOrientationsAndLimitsLargeRequests() throws {
         let page = try load("display.js")
         #expect(text(page, "JSON.stringify(resolution(390, 844, 2))") == #"{"width":780,"height":1688}"#)

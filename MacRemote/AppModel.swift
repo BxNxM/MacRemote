@@ -24,6 +24,7 @@ final class AppModel {
     private(set) var devices = DeviceList()
     private var gateway: Gateway?
     private var display = DisplaySession()
+    var stream: StreamSample? { display.metrics.sample }
 
     enum DisplayMode: String { case mirror, extended }
     private static let displayKey = "displayMode"

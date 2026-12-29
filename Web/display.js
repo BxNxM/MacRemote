@@ -1,3 +1,4 @@
+import { monitorStream } from "./metrics.js";
 import { followPointer } from "./finger.js";
 import RFB from "./novnc/core/rfb.js";
 import UI from "./novnc/app/ui.js";
@@ -74,7 +75,7 @@ function attach(rfb) {
     const originalClip = rfb._updateClip;
     const display = rfb._display;
     const originalY = display.absY;
-    let lastMotion;
+    let lastMotion, stopMetrics;
     let extended = false;
     let viewingMain = false;
     let location, visibleRegion;
@@ -170,6 +171,7 @@ function attach(rfb) {
                 UI.showStatus(response.error, "info", 5000);
                 return;
             }
+            if (response.metrics && !stopMetrics) stopMetrics = monitorStream(rfb, socket);
             if (extended) request();
             else if (target || status.textContent) showDesktop();
             return;
@@ -210,6 +212,7 @@ function attach(rfb) {
     document.addEventListener("visibilitychange", schedule);
     window.addEventListener("resize", schedule);
     return () => {
+        stopMetrics?.();
         observer.disconnect();
         document.removeEventListener("focusout", schedule);
         document.removeEventListener("visibilitychange", schedule);

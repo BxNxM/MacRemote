@@ -29,25 +29,35 @@ final class WebSocketBytesHandler: ChannelDuplexHandler {
     typealias OutboundIn = ByteBuffer
     typealias OutboundOut = WebSocketFrame
 
-    private static let pingInterval = TimeAmount.seconds(10)
+    private static let pingInterval = TimeAmount.seconds(3)
     private var pings: RepeatedTask?
     private var login = DisplayLogin()
     private let display: DisplaySession?
     private let client = UUID()
     private var subscribed = false
     private var lastResize: NIODeadline?
+    private var lastReport: NIODeadline?
+    private var pingSent: NIODeadline?
+    private var roundTripMS: Int?
+    private struct ReportMessage: Decodable { let stats: StreamReport }
 
     init(display: DisplaySession? = nil) {
         self.display = display
     }
 
     func handlerAdded(context: ChannelHandlerContext) {
+        let handler = NIOLoopBound(self, eventLoop: context.eventLoop)
         let context = NIOLoopBound(context, eventLoop: context.eventLoop)
         // Replies keep the connection from being closed as idle.
         pings = context.value.eventLoop.scheduleRepeatedTask(
             initialDelay: Self.pingInterval, delay: Self.pingInterval
         ) { _ in
-            let ping = WebSocketFrame(fin: true, opcode: .ping, data: ByteBuffer())
+            let now = NIODeadline.now()
+            if handler.value.pingSent != nil { handler.value.roundTripMS = nil }
+            handler.value.pingSent = now
+            var payload = ByteBuffer()
+            payload.writeInteger(now.uptimeNanoseconds)
+            let ping = WebSocketFrame(fin: true, opcode: .ping, data: payload)
             context.value.writeAndFlush(NIOAny(ping), promise: nil)
         }
     }
@@ -70,15 +80,31 @@ final class WebSocketBytesHandler: ChannelDuplexHandler {
             let pong = WebSocketFrame(fin: true, opcode: .pong, data: frame.unmaskedData)
             context.writeAndFlush(wrapOutboundOut(pong), promise: nil)
         case .pong:
-            break
+            guard let pingSent, frame.unmaskedData == ByteBuffer(integer: pingSent.uptimeNanoseconds) else { return }
+            roundTripMS = Int((NIODeadline.now() - pingSent).nanoseconds / 1_000_000)
+            self.pingSent = nil
         default:
             context.close(promise: nil)
         }
     }
 
     private func handleDisplayRequest(_ frame: WebSocketFrame, context: ChannelHandlerContext) {
-        guard frame.fin, frame.data.readableBytes <= 256,
-              let request = DisplayRequest.decode(frame.unmaskedData) else {
+        guard frame.fin, frame.data.readableBytes <= 256 else {
+            context.close(promise: nil)
+            return
+        }
+        let bytes = frame.unmaskedData
+        if subscribed, let display,
+           let message = try? JSONDecoder().decode(ReportMessage.self, from: Data(bytes.readableBytesView)) {
+            let now = NIODeadline.now()
+            guard message.stats.valid else { return }
+            if let lastReport, now < lastReport + .milliseconds(500) { return }
+            lastReport = now
+            let sample = StreamSample(report: message.stats, roundTripMS: roundTripMS)
+            DispatchQueue.main.async { [client] in display.record(sample, from: client) }
+            return
+        }
+        guard let request = DisplayRequest.decode(bytes) else {
             context.close(promise: nil)
             return
         }

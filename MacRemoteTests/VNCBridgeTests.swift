@@ -28,6 +28,12 @@ struct VNCBridgeTests {
         }
     }
 
+    @Test func bandwidthUsesDecimalKilobits() {
+        #expect(StreamReport(fps: 0, bps: 0).bandwidth == "0 kb/s")
+        #expect(StreamReport(fps: 1, bps: 800).bandwidth == "<1 kb/s")
+        #expect(StreamReport(fps: 30, bps: 12500).bandwidth == "13 kb/s")
+    }
+
     @Test func relaysBytesInOrderBothWays() throws {
         let relay = try Relay()
         for text in ["one", "two"] {
@@ -138,11 +144,35 @@ struct DisplaySessionTests {
         await flushMainQueue()
         let mode = try #require(try channel.readOutbound(as: WebSocketFrame.self))
         #expect(mode.opcode == .text && String(buffer: mode.data).contains(#""extended":true"#))
+        #expect(String(buffer: mode.data).contains(#""metrics":true"#))
+        channel.embeddedEventLoop.advanceTime(by: .seconds(3))
+        let ping = try #require(try channel.readOutbound(as: WebSocketFrame.self))
+        #expect(ping.opcode == .ping)
+        try channel.writeInbound(WebSocketFrame(fin: true, opcode: .pong, data: ping.data))
+        let report = #"{"stats":{"fps":30,"bps":8400000}}"#
+        try send(.text, #"{"stats":{"fps":1001,"bps":0}}"#)
+        await flushMainQueue()
+        #expect(display.metrics.sample == nil)
+        try send(.text, report)
+        try send(.text, report.replacing(#""fps":30"#, with: #""fps":60"#))
+        await flushMainQueue()
+        let sample = try #require(display.metrics.sample)
+        #expect(sample.report.fps == 30)
+        #expect(sample.report.bandwidth == "8400 kb/s")
+        #expect(sample.report.bps == 8_400_000)
+        #expect(sample.roundTripMS != nil)
+        let stale = StreamSample(report: sample.report, roundTripMS: nil)
+        display.record(stale, from: UUID())
+        #expect(display.metrics.sample?.roundTripMS != nil)
         try send(.text, #"{"id":1,"width":780,"height":1688}"#)
         await flushMainQueue()
         #expect(monitor.sizes == [CGSize(width: 780, height: 1688)])
         try await channel.close().get()
+        channel.embeddedEventLoop.run() // Remove the handlers before draining the main queue.
         await flushMainQueue()
+        #expect(display.metrics.sample == nil)
+        display.record(sample, from: UUID())
+        #expect(display.metrics.sample == nil)
     }
 
     @Test @MainActor func monitorSurvivesDeviceChangesUntilTheMacRemovesIt() {

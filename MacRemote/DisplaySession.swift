@@ -117,6 +117,7 @@ struct DisplayPointer: Encodable, Equatable, Sendable {
 
 struct DisplayReply: Encodable, Sendable {
     let id: UInt32
+    var metrics: Bool?
     var extended: Bool?
     var region: DisplayRegion?
     var pixelRegion: DisplayRegion?
@@ -136,6 +137,7 @@ extension MRVirtualMonitor: DesktopMonitor {}
 /// The monitor belongs to the Mac and survives browser disconnects.
 @MainActor final class DisplaySession {
     typealias Reply = @Sendable (DisplayReply) -> Void
+    let metrics = StreamMetrics()
     private let create: () -> (any DesktopMonitor)?
     private var monitor: (any DesktopMonitor)?
     private var pending: Task<Void, Never>?
@@ -163,10 +165,16 @@ extension MRVirtualMonitor: DesktopMonitor {}
         return true
     }
 
+    func record(_ sample: StreamSample, from source: UUID) {
+        guard source == client else { return }
+        metrics.update(sample)
+    }
+
     func disconnect(_ id: UUID) {
         guard id == client else { return }
         pending?.cancel()
         pending = nil
+        metrics.update(nil)
         client = nil
         notify = nil
     }
@@ -179,9 +187,10 @@ extension MRVirtualMonitor: DesktopMonitor {}
     func apply(_ request: DisplayRequest, from source: UUID, reply: @escaping Reply) {
         if request.subscribe {
             pending?.cancel()
+            metrics.update(nil)
             client = source
             notify = reply
-            reply(DisplayReply(id: 0, extended: monitor != nil))
+            reply(DisplayReply(id: 0, metrics: true, extended: monitor != nil))
             return
         }
         guard client == source, let monitor else {

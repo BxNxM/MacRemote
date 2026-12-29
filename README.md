@@ -38,6 +38,10 @@ For the Dock, choose **Bottom** and enable **Displays have separate Spaces** in 
 
 **Both screens share one session.** The browser receives the combined desktop. Switching views gives no privacy isolation. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
 
+## Live metrics
+
+Under **Connected**, the Mac shows round-trip latency (ms), incoming VNC data across all displays (kb/s), and completed updates to the selected screen (fps). A static desktop can show 0 fps.
+
 ## Touch controls
 
 | Action | Gesture |

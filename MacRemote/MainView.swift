@@ -207,6 +207,18 @@ struct DeviceRow: View {
     let device: Device
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            deviceControls
+            if isConnected, let sample = model.stream {
+                let latency = sample.roundTripMS.map { "\($0) ms" } ?? "— ms"
+                Text("\(latency) · \(sample.report.bandwidth) · \(sample.report.fps) fps")
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    .padding(.leading, 38)
+            }
+        }
+    }
+
+    private var deviceControls: some View {
         HStack(spacing: 10) {
             Image(systemName: device.name.hasPrefix("iPad") ? "ipad" : "iphone")
                 .font(.title2)
