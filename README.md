@@ -68,6 +68,21 @@ On a first launch or after site data is cleared, Safari may show its own error u
 
 **Both screens share one session.** The browser receives the combined desktop. Switching views does not hide the other display from the client. Switching to Mirror Mac, turning off MacRemote or quitting removes the extra monitor. Apps stay open, but macOS may rearrange windows. Use Mission Control to find them.
 
+### Virtual display technology
+
+Extended Desktop uses a small [Objective-C bridge](MacRemote/VirtualMonitor.m) to create and resize a virtual monitor on the host Mac through Apple’s CoreGraphics `CGVirtualDisplay` API. No third-party display driver is required.
+
+> [!IMPORTANT]
+> Apple does not document `CGVirtualDisplay`, so future macOS updates could affect Extended Desktop. If it becomes unavailable, select **Mirror Mac**. It uses built-in macOS Screen Sharing and does not depend on the virtual display API.
+
+### Laptop mode on iPhone Duo
+
+Partially fold the phone with the hinge horizontal. When Safari reports two stacked screen regions, the desktop fits above the hinge and the lower half becomes a trackpad. Tap **Keyboard** to type or **Mac keys** for shortcuts. Unfold to return to the full view.
+
+For automatic fold detection, enable **Device Posture API** and **Viewport Segments API** in **Settings → Apps → Safari → Advanced → Feature Flags** ([Safari 27.1](https://webkit.org/blog/18486/)).
+
+Without fold detection, open the Home Screen web app full screen on the Duo’s inner display in portrait and tap **Keyboard** in the toolbar. The desktop fits in the upper half until you dismiss the keyboard, even when the phone is flat. iOS controls the keyboard’s size and position.
+
 ## Client toolbar
 
 Tap the round **↓** display button on the right to open or close the toolbar. It turns blue when open. Drag it up or down to reposition it. On the Duo, it sits below the right-hand status icons.

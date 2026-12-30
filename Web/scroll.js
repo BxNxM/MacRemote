@@ -1,0 +1,85 @@
+// Convert parallel two-finger movement to discrete VNC wheel steps.
+const threshold = 8;
+const step = 12;
+
+function pair(touches, time) {
+    const [a, b] = touches;
+    return {
+        x: (a.clientX + b.clientX) / 2,
+        y: (a.clientY + b.clientY) / 2,
+        span: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+        time,
+    };
+}
+
+export function createScroll(sendStep) {
+    let previous, axis, frame;
+    let velocity = 0, remainder = 0;
+
+    function cancel() {
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        frame = previous = axis = undefined;
+        velocity = remainder = 0;
+    }
+
+    function start(touches, time) {
+        cancel();
+        if (touches.length === 2) previous = pair(touches, time);
+    }
+
+    function advance(distance) {
+        // Bound bursts after delayed events and keep fractional motion between frames.
+        remainder += Math.max(-4 * step, Math.min(4 * step, distance));
+        while (Math.abs(remainder) >= step) {
+            const direction = Math.sign(remainder);
+            sendStep(axis, direction);
+            remainder -= direction * step;
+        }
+    }
+
+    function move(touches, time) {
+        if (!previous || touches.length !== 2) return;
+        const next = pair(touches, time);
+        if (!axis) {
+            const dx = Math.abs(next.x - previous.x), dy = Math.abs(next.y - previous.y);
+            const distance = Math.max(dx, dy);
+            const spread = Math.abs(next.span - previous.span);
+            if (spread >= threshold && spread >= distance) return cancel();
+            if (distance < threshold) return;
+            axis = dx > dy ? "x" : "y";
+            remainder = Math.sign(next[axis] - previous[axis]) * (step - threshold);
+        }
+        const delta = next[axis] - previous[axis];
+        const elapsed = Math.max(8, time - previous.time);
+        previous = next;
+        const speed = delta / elapsed;
+        if (velocity * speed < 0) velocity = remainder = 0;
+        velocity += (speed - velocity) * Math.min(1, elapsed / 40);
+        const gain = Math.min(1.75, 1 + Math.max(0, Math.abs(velocity) - 0.3) * 0.6);
+        advance(delta * gain);
+    }
+
+    function end(time) {
+        if (!previous) return;
+        const released = previous.time;
+        previous = undefined;
+        if (!axis || time - released > 70 || Math.abs(velocity) < 0.35 ||
+            window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+        let last = time;
+        velocity = Math.max(-1.5, Math.min(1.5, velocity));
+        function glide(now) {
+            frame = undefined;
+            if (now - last > 80 || document.hidden) return;
+            const elapsed = Math.max(0, now - last);
+            last = now;
+            const decay = Math.exp(-elapsed / 110);
+            advance(velocity * 110 * (1 - decay));
+            velocity *= decay;
+            if (Math.abs(velocity) > 0.08) frame = requestAnimationFrame(glide);
+        }
+        frame = requestAnimationFrame(glide);
+    }
+
+    return { start, move, end, cancel, get claimed() { return !!axis; } };
+}

@@ -25,6 +25,7 @@
     <link rel="stylesheet" href="app/styles/base.css">
     <link rel="stylesheet" href="app/styles/input.css">
     <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="/laptop.css">
     <link rel="stylesheet" href="/offline.css">
 
     <!-- Images that will later appear via CSS -->
@@ -359,6 +360,17 @@
         </div>
         <div class="noVNC_spinner"></div>
     </div>
+
+    <section id="laptop_panel" aria-label="Laptop controls" hidden>
+        <div>
+            <button type="button" id="laptop_keyboard">Keyboard</button>
+            <button type="button" id="laptop_keys">Mac keys</button>
+        </div>
+        <div id="laptop_pad" role="group" aria-label="Trackpad">
+            <strong>Trackpad</strong>
+            <span>Slide to move · Tap to click · Two fingers to scroll</span>
+        </div>
+    </section>
 
     <!-- This is where the RFB elements will attach -->
     <div id="noVNC_container">

@@ -1,4 +1,5 @@
 import UI from "./novnc/app/ui.js";
+import { createScroll } from "./scroll.js";
 
 // A tap clicks at the pointer. A second touch followed by a slide drags.
 const slideDistance = 8;
@@ -13,6 +14,7 @@ let action = null;
 let lastTap = -Infinity;
 let followsTap = false;
 let isOwnEvent = false;
+let touchCancelled = false;
 
 const position = ({ clientX, clientY }, time) => ({ x: clientX, y: clientY, time });
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -69,11 +71,20 @@ export function followPointer(location, region) {
 
 const sizes = new ResizeObserver(drawPointer);
 const container = document.getElementById("noVNC_container");
+const scroll = createScroll((axis, direction) => {
+    if (!screen || !isActive()) return;
+    // noVNC maps 50 wheel pixels to one step. Content follows the fingers.
+    const delta = -direction * 50;
+    screen.dispatchEvent(new WheelEvent("wheel", {
+        ...pointerPosition(), deltaX: axis === "x" ? delta : 0, deltaY: axis === "y" ? delta : 0,
+    }));
+});
 let isConnected = false;
 new MutationObserver(() => {
     const wasConnected = isConnected;
     isConnected = document.documentElement.classList.contains("noVNC_connected");
     if (isConnected === wasConnected) return;
+    scroll.cancel();
     sizes.disconnect();
     finger = action = null;
     lastTap = -Infinity;
@@ -92,6 +103,8 @@ new MutationObserver(() => {
 
 const isActive = () => isConnected && !UI.rfb?.dragViewport;
 const options = { capture: true, passive: true };
+document.addEventListener("pointerdown", scroll.cancel, options);
+document.addEventListener("visibilitychange", scroll.cancel);
 
 function endDrag() {
     if (finger && action === "drag") sendDrag("gestureend");
@@ -100,7 +113,10 @@ function endDrag() {
 
 container.addEventListener("touchstart", ({ touches, timeStamp }) => {
     endDrag();
-    if (touches.length !== 1 || !isActive()) return;
+    if (!isActive()) return;
+    touchCancelled = false;
+    scroll.start(touches, timeStamp);
+    if (touches.length !== 1) return;
     pointerVisible = true;
     drawPointer();
     finger = position(touches[0], timeStamp);
@@ -109,6 +125,7 @@ container.addEventListener("touchstart", ({ touches, timeStamp }) => {
 }, options);
 
 container.addEventListener("touchmove", ({ touches, timeStamp }) => {
+    scroll.move(touches, timeStamp);
     if (!finger) return;
     const next = position(touches[0], timeStamp);
     if (!action) {
@@ -122,14 +139,31 @@ container.addEventListener("touchmove", ({ touches, timeStamp }) => {
     finger = next;
 }, options);
 
-container.addEventListener("touchend", endDrag, options);
-container.addEventListener("touchcancel", endDrag, options);
+container.addEventListener("touchend", ({ timeStamp }) => {
+    scroll.end(timeStamp);
+    endDrag();
+}, options);
+container.addEventListener("touchcancel", () => {
+    touchCancelled = true;
+    scroll.cancel();
+    endDrag();
+}, options);
 
 // noVNC reports the taps, scrolling and long presses that it recognised with these events.
 // Let them happen at the pointer. Safari has events of its own with the same names: leave those alone.
 function adjustGesture(event) {
     if (isOwnEvent || !(event instanceof CustomEvent) || !isActive()) return;
     const { type, detail, timeStamp } = event;
+    if (touchCancelled && type === "gesturestart") {
+        event.stopPropagation();
+        return;
+    }
+    // noVNC can report a short scroll as a right-click on release.
+    if (scroll.claimed && ["twotap", "twodrag", "pinch"].includes(detail.type)) {
+        event.stopPropagation();
+        return;
+    }
+    if (type === "gesturestart" && ["pinch", "twodrag"].includes(detail.type)) scroll.cancel();
     const isDone = action && ["onetap", "drag", "longpress"].includes(detail.type);
     if (isDone || (followsTap && detail.type === "longpress")) {
         event.stopPropagation();

@@ -205,6 +205,44 @@ struct WebPageTests {
         #expect(text(page, "stop(); !tick && !receiveBytes && client._handleDataRect === original") == "true")
     }
 
+    @Test func laptopRequiresAPartialFoldWithStackedSegments() throws {
+        let page = try load("laptop.js")
+        page.evaluateScript("""
+            var topHalf = { left: 0, top: 0, width: 720, height: 496 };
+            var bottomHalf = { ...topHalf, top: 512, height: 488 };
+            var stacked = [bottomHalf, topHalf];
+            var book = [topHalf, { ...topHalf, left: 720 }];
+            """)
+        #expect(text(page, "attachLaptop(null)") == "undefined")
+        #expect(text(page, "laptopLayout('continuous', stacked)") == "null")
+        #expect(text(page, "laptopLayout('folded', undefined)") == "null")
+        #expect(text(page, "laptopLayout('folded', [topHalf])") == "null")
+        #expect(text(page, "laptopLayout('folded', book)") == "null")
+        #expect(text(page, "JSON.stringify(laptopLayout('folded', stacked))")
+            == #"{"screen":496,"padTop":512,"padHeight":488}"#)
+        #expect(text(page, "JSON.stringify(laptopLayout('folded', stacked, 700))")
+            == #"{"screen":496,"padTop":512,"padHeight":188}"#)
+        #expect(text(page, "JSON.stringify(laptopLayout('folded', stacked, 460))")
+            == #"{"screen":460,"padTop":512,"padHeight":0}"#)
+    }
+
+    @Test func duoHomeScreenKeyboardFitsWithoutFoldAPIs() throws {
+        let page = try load("laptop.js")
+        page.evaluateScript("""
+            function fit(w, h, visible, width = w) {
+                return duoKeyboardLayout({ width: w, height: h }, width, h, visible)?.screen;
+            }
+            """)
+        #expect(text(page, "fit(669, 951, 951)") == "475")
+        #expect(text(page, "fit(669, 951, 420)") == "420")
+        #expect(text(page, "fit(669, 951, 520)") == "475")
+        #expect(text(page, "fit(951, 669, 300)") == "undefined")
+        #expect(text(page, "fit(669, 951, 420, 385)") == "undefined")
+        #expect(text(page, "fit(440, 956, 450)") == "undefined")
+        #expect(text(page, "fit(768, 1024, 500)") == "undefined")
+        #expect(text(page, "fit(382, 618, 300)") == "undefined")
+    }
+
     @Test func virtualDisplayFitsBothOrientationsAndLimitsLargeRequests() throws {
         let page = try load("display.js")
         #expect(text(page, "JSON.stringify(resolution(390, 844, 2))") == #"{"width":780,"height":1688}"#)
@@ -342,6 +380,73 @@ struct WebPageTests {
 
     // The fake Mac screen is 801 x 401, so the pointer starts at 400,200.
 
+    @Test func twoFingerScrollStartsEarlyAndKeepsRightClicksAndPinches() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            connect();
+            touch("touchstart", 2, 0, 0, 0);
+            touch("touchmove", 2, 0, 5, 50);
+            touch("touchend", 0, 0, 0, 70);
+            """)
+        #expect(text(page, "sent.length") == "0")
+        #expect(text(page, "gesture('gesturestart', 'twotap', 70)") == "400,200")
+        page.evaluateScript("""
+            touch("touchstart", 2, 0, 0, 100);
+            touch("touchmove", 2, 1, -8, 200);
+            touch("touchmove", 2, 2, -20, 300);
+            touch("touchend", 0, 0, 0, 320);
+            """)
+        #expect(text(page, "sent.join()") == "wheel:400,200,0,50,wheel:400,200,0,50")
+        #expect(text(page, "gesture('gesturestart', 'twotap', 330)") == "stopped")
+        #expect(text(page, "gesture('gesturemove', 'twodrag', 340)") == "stopped")
+        page.evaluateScript("""
+            touch("touchstart", 2, 0, 0, 400);
+            listeners.touchmove({ touches: [{clientX:-24,clientY:0},{clientX:80,clientY:0}], timeStamp:450 });
+            """)
+        #expect(text(page, "gesture('gesturestart', 'pinch', 450)") == "400,200")
+        #expect(text(page, "sent.length") == "2")
+    }
+
+    @Test func fastHorizontalScrollGlidesUntilNextTouch() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            var tick;
+            function requestAnimationFrame(fn) { tick = fn; return 1; }
+            function cancelAnimationFrame() { tick = null; }
+            connect();
+            touch("touchstart", 2, 0, 0, 0);
+            for (let x = 10; x <= 100; x += 10) touch("touchmove", 2, x, 0, x);
+            touch("touchend", 0, 0, 0, 110);
+            var steps = sent.length;
+            """)
+        #expect(text(page, "steps > 8 && sent.every(e => e === 'wheel:400,200,-50,0')") == "true")
+        #expect(text(page, "tick(126); tick(142); sent.length > steps") == "true")
+        #expect(text(page, "touch('touchstart', 1, 50, 50, 150); tick === null") == "true")
+    }
+
+    @Test func cancelledOrPausedScrollDoesNotGlide() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            var frames = 0;
+            function requestAnimationFrame() { frames++; }
+            connect();
+            touch("touchstart", 2, 0, 0, 0);
+            touch("touchmove", 2, 0, 24, 20);
+            touch("touchcancel", 0, 0, 0, 25);
+            """)
+        #expect(text(page, "gesture('gesturestart', 'twotap', 25)") == "stopped")
+        page.evaluateScript("""
+            touch("touchstart", 2, 0, 0, 100);
+            touch("touchmove", 2, 0, 24, 120);
+            touch("touchend", 0, 0, 0, 250);
+            window.matchMedia = () => ({ matches: true });
+            touch("touchstart", 2, 0, 0, 300);
+            touch("touchmove", 2, 0, 24, 320);
+            touch("touchend", 0, 0, 0, 330);
+            """)
+        #expect(text(page, "frames") == "0")
+    }
+
     @Test func aSlideMovesThePointerAndATapClicksThere() throws {
         let page = try load("finger.js")
         page.evaluateScript("connect()")
@@ -445,6 +550,11 @@ struct WebPageTests {
 
         let page = try #require(JSContext())
         page.evaluateScript(Self.browser)
+        if file == "finger.js" {
+            let scroll = try String(contentsOf: Self.web.appending(path: "scroll.js"), encoding: .utf8)
+            page.evaluateScript(scroll.replacing("export function ", with: "function "))
+            #expect(page.exception == nil)
+        }
         if file == "main.js" {
             let offline = try String(contentsOf: Self.web.appending(path: "offline.js"), encoding: .utf8)
             page.evaluateScript(offline.replacing("export ", with: ""))
@@ -509,11 +619,13 @@ struct WebPageTests {
     }
     var CustomEvent = class { constructor(type, { detail }) { this.type = type; this.detail = detail; } };
     var MouseEvent = class { constructor(type, detail) { this.type = type; this.detail = detail; } };
+    var WheelEvent = MouseEvent;
     var sent = [];
     var remoteScreen = {
         getBoundingClientRect: () => ({ left: 0, top: 0, width: 801, height: 401 }),
         dispatchEvent: ({ type, detail }) => {
-            sent.push(type + ":" + Math.round(detail.clientX) + "," + Math.round(detail.clientY));
+            const delta = type === "wheel" ? "," + detail.deltaX + "," + detail.deltaY : "";
+            sent.push(type + ":" + Math.round(detail.clientX) + "," + Math.round(detail.clientY) + delta);
         },
     };
     var hasSession = false, connect = null;

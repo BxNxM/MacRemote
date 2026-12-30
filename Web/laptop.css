@@ -1,0 +1,68 @@
+#laptop_panel {
+    display: none;
+}
+
+:root[data-laptop] {
+    --tools-height: calc(var(--laptop-screen) - var(--tools-top));
+    --usable-height: calc(var(--laptop-screen) - var(--top));
+}
+[data-laptop] #noVNC_container {
+    height: var(--laptop-screen);
+}
+[data-laptop] #noVNC_keyboardinput {
+    position: fixed;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    font-size: 16px;
+}
+[data-laptop] #laptop_panel:not([hidden]) {
+    position: fixed;
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    overflow: hidden;
+    gap: 12px;
+    padding: 12px max(16px, var(--right)) max(12px, var(--bottom)) max(16px, var(--left));
+    background: #101115;
+    color: #fff;
+    font: 15px system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+}
+#laptop_panel button {
+    border: 1px solid #ffffff24;
+    border-radius: 24px;
+    background: #303136;
+    color: inherit;
+    min-height: 44px;
+    padding: 0 20px;
+    font: inherit;
+    font-weight: 500;
+    touch-action: manipulation;
+}
+#laptop_panel button:active {
+    background: #0075eb;
+}
+#laptop_pad:not([hidden]) {
+    flex: 1;
+    width: min(100%, 640px);
+    display: grid;
+    place-content: center;
+    gap: 6px;
+    text-align: center;
+    touch-action: none;
+    border: 1px solid #ffffff26;
+    border-radius: 22px;
+    background: linear-gradient(#28292e, #202126);
+}
+#laptop_pad span {
+    font-size: 13px;
+    color: #c0c1c6;
+}
+/* Keep both fingers on the same touch target, including over the instructions. */
+#laptop_pad > * {
+    pointer-events: none;
+}

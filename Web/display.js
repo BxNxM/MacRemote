@@ -1,3 +1,4 @@
+import { attachLaptop } from "./laptop.js";
 import { monitorStream } from "./metrics.js";
 import { followPointer } from "./finger.js";
 import RFB from "./novnc/core/rfb.js";
@@ -81,6 +82,8 @@ function attach(rfb) {
     let location, visibleRegion;
     let sequence = 0;
     let target, layout, resizeTimer, timeout;
+    const detachLaptop = attachLaptop(container);
+    let wasLaptop = false;
 
     display.absY = y => visibleRegion ? viewportY(display, y, originalY) : originalY.call(display, y);
 
@@ -143,10 +146,14 @@ function attach(rfb) {
 
     function request() {
         if (!extended || socket.readyState !== 1 || document.hidden) return;
-        if (document.activeElement?.matches("textarea, input:not([type=button]), [contenteditable=true]")) return;
+        const laptop = document.documentElement.hasAttribute("data-laptop");
+        // Allow both fold transitions even when the keyboard stays open.
+        const typing = document.activeElement?.matches("textarea, input:not([type=button]), [contenteditable=true]");
+        if (typing && !laptop && !wasLaptop) return;
         const size = resolution(container.clientWidth, container.clientHeight, 2);
         if (!container.clientWidth || !container.clientHeight) return;
         if (!size) return showDesktop("Resize the window to use Extended Desktop.");
+        wasLaptop = laptop;
         if (target?.width === size.width && target?.height === size.height) return;
         target = size;
         layout = visibleRegion = location = null;
@@ -213,6 +220,7 @@ function attach(rfb) {
     window.addEventListener("resize", schedule);
     return () => {
         stopMetrics?.();
+        detachLaptop?.();
         observer.disconnect();
         document.removeEventListener("focusout", schedule);
         document.removeEventListener("visibilitychange", schedule);
