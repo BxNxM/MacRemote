@@ -380,7 +380,7 @@ struct WebPageTests {
 
     // The fake Mac screen is 801 x 401, so the pointer starts at 400,200.
 
-    @Test func twoFingerScrollStartsEarlyAndKeepsRightClicksAndPinches() throws {
+    @Test func twoFingerScrollStartsEarlyAndKeepsRightClicks() throws {
         let page = try load("finger.js")
         page.evaluateScript("""
             connect();
@@ -399,12 +399,50 @@ struct WebPageTests {
         #expect(text(page, "sent.join()") == "wheel:400,200,0,50,wheel:400,200,0,50")
         #expect(text(page, "gesture('gesturestart', 'twotap', 330)") == "stopped")
         #expect(text(page, "gesture('gesturemove', 'twodrag', 340)") == "stopped")
-        page.evaluateScript("""
-            touch("touchstart", 2, 0, 0, 400);
-            listeners.touchmove({ touches: [{clientX:-24,clientY:0},{clientX:80,clientY:0}], timeStamp:450 });
-            """)
-        #expect(text(page, "gesture('gesturestart', 'pinch', 450)") == "400,200")
         #expect(text(page, "sent.length") == "2")
+    }
+
+    @Test func staggeredPinchZoomsLocallyWithoutScrollingOrClicking() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            var frame = {
+                clientWidth: 800, clientHeight: 400, scrollLeft: 0, scrollTop: 0,
+                classList: { toggle() {}, remove() {} },
+                getBoundingClientRect: () => ({left:0, top:0, right:800, bottom:400, width:800, height:400})
+            };
+            remoteScreen.parentElement = frame;
+            var display = UI.rfb._display = { scale: 0.5, autoscale() { this.scale = 0.5; } };
+            remoteScreen.getBoundingClientRect = () => ({
+                left: -frame.scrollLeft, top: -frame.scrollTop, right: 800, bottom: 400,
+                width: 1600 * display.scale, height: 800 * display.scale,
+            });
+            function setTimeout() { return 1; }
+            function clearTimeout() {}
+            function movePair(a, b, y) {
+                const touches = [a,b].map((clientX, identifier) => ({identifier, clientX, clientY:y}));
+                listeners.touchmove({touches, timeStamp:100});
+            }
+            connect();
+            touch("touchstart", 2, 180, 100, 0);
+            listeners.touchmove({touches:[{clientX:180,clientY:80},{clientX:220,clientY:100}],timeStamp:20});
+            """)
+        #expect(text(page, "sent.length") == "0")
+        #expect(text(page, "movePair(170,230,100); display.scale") == "0.75")
+        #expect(text(page, "[frame.scrollLeft,frame.scrollTop].join()") == "100,50")
+        #expect(text(page, "gesture('gesturestart', 'pinch', 110)") == "stopped")
+        #expect(text(page, "movePair(50,350,100); display.scale") == "1.5")
+        #expect(text(page, "movePair(195,205,100); display.scale") == "0.5")
+        #expect(text(page, "movePair(160,240,100); display.scale") == "1")
+        page.evaluateScript("""
+            touch("touchend", 0, 0, 0, 200);
+            for (let t of [300,450]) {
+                touch("touchstart", 2, 180, 100, t);
+                touch("touchend", 0, 0, 0, t+10);
+                gesture("gesturestart", "twotap", t+10);
+            }
+            """)
+        #expect(text(page, "display.scale") == "0.5")
+        #expect(text(page, "sent.length") == "0")
     }
 
     @Test func fastHorizontalScrollGlidesUntilNextTouch() throws {
@@ -551,9 +589,11 @@ struct WebPageTests {
         let page = try #require(JSContext())
         page.evaluateScript(Self.browser)
         if file == "finger.js" {
-            let scroll = try String(contentsOf: Self.web.appending(path: "scroll.js"), encoding: .utf8)
-            page.evaluateScript(scroll.replacing("export function ", with: "function "))
-            #expect(page.exception == nil)
+            for module in ["scroll.js", "zoom.js"] {
+                let source = try String(contentsOf: Self.web.appending(path: module), encoding: .utf8)
+                page.evaluateScript(source.replacing("export function ", with: "function "))
+                #expect(page.exception == nil)
+            }
         }
         if file == "main.js" {
             let offline = try String(contentsOf: Self.web.appending(path: "offline.js"), encoding: .utf8)

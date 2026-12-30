@@ -99,8 +99,10 @@ In Extended Desktop, the **↔** display switch sits above the toolbar. Tap it t
 
 On an iPhone or iPad, use the screen like a trackpad. Slide one finger to move the pointer, then tap anywhere to click where the pointer is.
 
+**Pinch to zoom** from 100% to 300% around your fingers. The Mac’s resolution stays the same. Move the pointer toward an edge to pan, or double-tap with two fingers to return to full view. Switching displays or resizing the viewing area also resets zoom.
+
 <p align="center">
-  <img src="media/gestures.png" width="720" alt="Client gesture guide for moving, clicking, dragging, scrolling and switching windows and Spaces. Text instructions follow.">
+  <img src="media/gestures.png" width="720" alt="Client touch gestures for pointer control, scrolling, zooming in and out, resetting zoom, and switching windows and Spaces. Text instructions follow.">
 </p>
 
 <details>
@@ -112,6 +114,8 @@ On an iPhone or iPad, use the screen like a trackpad. Slide one finger to move t
 | Click, double-click or right-click | Tap once, twice or with two fingers |
 | Drag | Tap, then immediately touch again and slide |
 | Scroll | Slide two fingers |
+| Zoom in or out | Spread or pinch two fingers on the desktop or laptop trackpad |
+| Reset zoom | Double-tap with two fingers |
 | Mission Control or app windows | Swipe up with three fingers for Mission Control or down for app windows |
 | Switch Spaces | Swipe left or right with three fingers |
 | Keyboard, Mac keys, clipboard or settings | Tap the round display button. Choose ⌘ for Tab, Enter, Command, Option, Shift, Control and the four arrows. Tap a modifier to hold it, then tap again to release. |

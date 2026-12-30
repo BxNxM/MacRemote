@@ -1,5 +1,6 @@
 import UI from "./novnc/app/ui.js";
 import { createScroll } from "./scroll.js";
+import { createZoom } from "./zoom.js";
 
 // A tap clicks at the pointer. A second touch followed by a slide drags.
 const slideDistance = 8;
@@ -15,6 +16,7 @@ let lastTap = -Infinity;
 let followsTap = false;
 let isOwnEvent = false;
 let touchCancelled = false;
+let zoom, trackpad;
 
 const position = ({ clientX, clientY }, time) => ({ x: clientX, y: clientY, time });
 const limit = (value, low, high) => Math.min(high, Math.max(low, value));
@@ -28,10 +30,9 @@ function sendPointerMove() {
     if (screen) screen.dispatchEvent(new MouseEvent("mousemove", pointerPosition()));
 }
 
-// The same event that noVNC makes for a drag of its own.
-function sendDrag(type) {
+function sendGesture(type, gesture = "drag") {
     isOwnEvent = true;
-    screen.dispatchEvent(new CustomEvent(type, { detail: { type: "drag", ...pointerPosition() } }));
+    screen.dispatchEvent(new CustomEvent(type, { detail: { type: gesture, ...pointerPosition() } }));
     isOwnEvent = false;
 }
 
@@ -45,11 +46,12 @@ function movePointer(next) {
         x: limit(pointer.x + dx * speed / width, 0, 1),
         y: limit(pointer.y + dy * speed / height, 0, 1),
     };
+    zoom.follow(pointerPosition());
 }
 
 // Rendering a host movement must never send a mouse event back to the Mac.
 function drawPointer() {
-    if (!screen) return;
+    if (!isConnected || !screen) return;
     if (!pointerVisible) return UI.rfb._cursor._hideCursor();
     const { clientX, clientY } = pointerPosition();
     UI.rfb._cursor.move(clientX, clientY);
@@ -69,7 +71,15 @@ export function followPointer(location, region) {
     drawPointer();
 }
 
-const sizes = new ResizeObserver(drawPointer);
+export function resetZoom() {
+    scroll.cancel();
+    zoom?.reset();
+}
+
+const sizes = new ResizeObserver(entries => {
+    if (entries?.some(entry => entry.target === container)) resetZoom();
+    drawPointer();
+});
 const container = document.getElementById("noVNC_container");
 const scroll = createScroll((axis, direction) => {
     if (!screen || !isActive()) return;
@@ -78,22 +88,24 @@ const scroll = createScroll((axis, direction) => {
     screen.dispatchEvent(new WheelEvent("wheel", {
         ...pointerPosition(), deltaX: axis === "x" ? delta : 0, deltaY: axis === "y" ? delta : 0,
     }));
-});
+}, (start, ratio) => zoom.pinch(start, ratio, trackpad));
 let isConnected = false;
 new MutationObserver(() => {
     const wasConnected = isConnected;
     isConnected = document.documentElement.classList.contains("noVNC_connected");
     if (isConnected === wasConnected) return;
-    scroll.cancel();
+    resetZoom();
     sizes.disconnect();
     finger = action = null;
     lastTap = -Infinity;
     followsTap = false;
     if (!isConnected) {
+        zoom = null;
         screen = null;
         return;
     }
     screen = container.querySelector("canvas");
+    zoom = createZoom(screen, UI.rfb._display, drawPointer);
     pointerVisible = true;
     pointer = { x: 0.5, y: 0.5 };
     // The centered canvas can move without resizing when only the margins change.
@@ -104,21 +116,27 @@ new MutationObserver(() => {
 const isActive = () => isConnected && !UI.rfb?.dragViewport;
 const options = { capture: true, passive: true };
 document.addEventListener("pointerdown", scroll.cancel, options);
-document.addEventListener("visibilitychange", scroll.cancel);
+document.addEventListener("visibilitychange", () => {
+    scroll.cancel();
+    zoom?.cancelTap();
+});
 
 function endDrag() {
-    if (finger && action === "drag") sendDrag("gestureend");
+    if (finger && action === "drag") sendGesture("gestureend");
     finger = null;
 }
 
-container.addEventListener("touchstart", ({ touches, timeStamp }) => {
+container.addEventListener("touchstart", ({ touches, timeStamp, trackpad: pad }) => {
     endDrag();
     if (!isActive()) return;
+    if (touches.length > 2) zoom.cancelTap();
     touchCancelled = false;
+    trackpad = pad;
     scroll.start(touches, timeStamp);
-    if (touches.length !== 1) return;
     pointerVisible = true;
+    pointer = zoom.visiblePointer(pointer);
     drawPointer();
+    if (touches.length !== 1) return;
     finger = position(touches[0], timeStamp);
     action = null;
     followsTap = timeStamp - lastTap < tapThenSlideTime;
@@ -126,25 +144,31 @@ container.addEventListener("touchstart", ({ touches, timeStamp }) => {
 
 container.addEventListener("touchmove", ({ touches, timeStamp }) => {
     scroll.move(touches, timeStamp);
+    if (scroll.claimed) zoom.cancelTap();
     if (!finger) return;
     const next = position(touches[0], timeStamp);
     if (!action) {
         if (Math.hypot(next.x - finger.x, next.y - finger.y) < slideDistance) return;
         action = followsTap ? "drag" : "move";
-        if (action === "drag") sendDrag("gesturestart");
+        if (action === "drag") sendGesture("gesturestart");
     } else {
         movePointer(next);
-        if (action === "drag") sendDrag("gesturemove"); else sendPointerMove();
+        if (action === "drag") sendGesture("gesturemove"); else sendPointerMove();
     }
     finger = next;
 }, options);
 
 container.addEventListener("touchend", ({ timeStamp }) => {
     scroll.end(timeStamp);
+    if (scroll.claimed && zoom?.active) {
+        pointer = zoom.visiblePointer(pointer);
+        drawPointer();
+    }
     endDrag();
 }, options);
 container.addEventListener("touchcancel", () => {
     touchCancelled = true;
+    zoom?.cancelTap();
     scroll.cancel();
     endDrag();
 }, options);
@@ -158,12 +182,17 @@ function adjustGesture(event) {
         event.stopPropagation();
         return;
     }
-    // noVNC can report a short scroll as a right-click on release.
-    if (scroll.claimed && ["twotap", "twodrag", "pinch"].includes(detail.type)) {
+    // Keep pinches local. noVNC otherwise sends Ctrl+wheel to the Mac.
+    if (detail.type === "pinch" || detail.type === "twodrag" ||
+        (detail.type === "twotap" && scroll.claimed)) {
         event.stopPropagation();
         return;
     }
-    if (type === "gesturestart" && ["pinch", "twodrag"].includes(detail.type)) scroll.cancel();
+    if (detail.type === "twotap" && zoom.active) {
+        event.stopPropagation();
+        if (type === "gesturestart") zoom.tap(() => sendGesture("gesturestart", "twotap"));
+        return;
+    }
     const isDone = action && ["onetap", "drag", "longpress"].includes(detail.type);
     if (isDone || (followsTap && detail.type === "longpress")) {
         event.stopPropagation();

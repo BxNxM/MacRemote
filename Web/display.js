@@ -1,6 +1,6 @@
 import { attachLaptop } from "./laptop.js";
 import { monitorStream } from "./metrics.js";
-import { followPointer } from "./finger.js";
+import { followPointer, resetZoom } from "./finger.js";
 import RFB from "./novnc/core/rfb.js";
 import UI from "./novnc/app/ui.js";
 
@@ -98,6 +98,7 @@ function attach(rfb) {
     }
 
     function showDesktop(error = "") {
+        resetZoom();
         reset();
         rfb._display.clipViewport = false;
         UI.applyResizeMode();
@@ -155,6 +156,7 @@ function attach(rfb) {
         if (!size) return showDesktop("Resize the window to use Extended Desktop.");
         wasLaptop = laptop;
         if (target?.width === size.width && target?.height === size.height) return;
+        resetZoom();
         target = size;
         layout = visibleRegion = location = null;
         switcher.hidden = true;
@@ -204,6 +206,7 @@ function attach(rfb) {
 
     switcher.onclick = () => {
         if (!visibleRegion || !layout?.mainRegion) return;
+        resetZoom();
         viewingMain = !viewingMain;
         updateClip(true);
         rfb._updateScale();

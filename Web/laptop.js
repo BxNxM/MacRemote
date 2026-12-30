@@ -33,7 +33,7 @@ function connectTrackpad(pad, canvas, signal) {
     let active = [];
     function send(type, touches, changedTouches) {
         const event = new Event(type, { bubbles: true, cancelable: true });
-        canvas.dispatchEvent(Object.assign(event, { touches, changedTouches }));
+        canvas.dispatchEvent(Object.assign(event, { touches, changedTouches, trackpad: pad }));
     }
     for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
         pad.addEventListener(type, event => {

@@ -354,3 +354,26 @@ body, #noVNC_container {
     background: var(--novnc-blue);
     color: white;
 }
+
+/* noVNC sets overflow inline. Pan the larger canvas without showing scrollbars. */
+#noVNC_container .desktop-zoom {
+    overflow: hidden !important;
+    overflow-anchor: none;
+}
+.desktop-zoom canvas {
+    flex: none;
+}
+#zoom_level {
+    position: fixed;
+    top: calc(var(--top) + 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    pointer-events: none;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: rgb(25 26 32 / 85%);
+    color: white;
+    font: 600 15px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
