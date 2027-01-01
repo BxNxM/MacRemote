@@ -63,7 +63,7 @@ private struct MenuView: View {
                 if model.canReconnect { sheetButton("Reconnect", icon: "qrcode", opens: .reconnect) }
                 sheetButton("Add a Device", icon: "plus", opens: .addDevice)
             }
-            ScreenSharingReminder(model: model)
+            ScreenSharingStatus(model: model)
             Divider()
             HStack {
                 Button("Open MacRemote", action: openMainWindow)

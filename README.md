@@ -142,11 +142,33 @@ tailscale serve --bg --https=443 https+insecure://localhost:8443
 
 Serve terminates HTTPS and skips certificate verification on the local hop to MacRemote. In **Add a Device**, skip to the code, choose **Tailscale**, enter the Mac’s `.ts.net` name and pair. Stop sharing through Serve with `tailscale serve --bg --https=443 off`. Avoid public Funnel access and router port forwarding.
 
+## VNC Protection
+
+macOS Screen Sharing also accepts direct VNC connections on port 5900. These skip MacRemote’s pairing and only need a Mac login. VNC Protection limits Screen Sharing to connections from the Mac itself, which is how MacRemote connects.
+
+While Screen Sharing is on, the bottom of the window shows **VNC Protection: On**, **Off** or **Unknown**. Click it to copy the command that changes the setting, then run it in Terminal with an administrator password.
+
+```sh
+# Turn on
+sudo defaults write /Library/Preferences/com.apple.RemoteManagement.plist VNCOnlyLocalConnections -bool yes
+
+# Turn off
+sudo defaults write /Library/Preferences/com.apple.RemoteManagement.plist VNCOnlyLocalConnections -bool no
+```
+
+Allow a few seconds for the change, then return to MacRemote to refresh the status. The setting belongs to macOS, so it stays when MacRemote is off, quit or deleted.
+
+- **What stops working.** Other VNC apps and Screen Sharing from another Mac can no longer connect directly, including through Tailscale. MacRemote over Tailscale Serve is not affected.
+- **What stays open.** Apps on the Mac and tunnels such as SSH can still reach Screen Sharing.
+- **Check it.** The status shows the setting, not a test of the block. Try a VNC app from another device after turning it on and after macOS updates. Apple does not document this setting, but [Edovia describes it](https://help.edovia.com/en/screens-5/how-to/disable-remote-screen-sharing) for its Screens app.
+
 ## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
 | Cannot connect | Keep the Mac awake, check Screen Sharing and use the same local network. If you renamed the host Mac, use its new address. |
+| Another VNC app cannot connect | [VNC Protection](#vnc-protection) may be on. |
+| VNC Protection is Unknown | MacRemote could not read the macOS setting. Both commands still work. |
 | Certificate warning | Check the address and repeat the trust step. A replacement Mac needs its own certificate. |
 | Pairing fails | Scan a fresh code. If browser data was cleared, remove the old device entry and pair again. |
 | Both displays appear together | Choose **Settings → Retry Extended Desktop** on the phone. If the Mac reports an unavailable display, click **Retry** on the Mac. |
@@ -156,7 +178,7 @@ Serve terminates HTTPS and skips certificate verification on the local hop to Ma
 
 - **⋯ → Rename** changes the name shown on the Mac. The pairing and current connection stay active.
 - **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each browser, web app and Tailscale entry you want to revoke.
-- **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed.
-- **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, also delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
+- **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed, or [block direct access](#vnc-protection).
+- **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, first [turn off VNC Protection](#vnc-protection) if you no longer want it, because macOS keeps that setting. Then delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
 
 [Architecture and testing](MacRemote-Swift-SPEC-3.0-draft.md) · [Third-party components](THIRD_PARTY_NOTICES.md)

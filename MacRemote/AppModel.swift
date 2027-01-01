@@ -18,8 +18,9 @@ final class AppModel {
 
     private(set) var state = State.off
     private(set) var isBusy = false
-    /// Screen Sharing is still on while MacRemote is off.
-    private(set) var isScreenSharingLeftOn = false
+    private(set) var isScreenSharingOn = false
+    /// macOS is set to accept Screen Sharing connections from this Mac only. Nil if unreadable.
+    private(set) var isVNCProtected: Bool?
     private(set) var identity: Identity?
     private(set) var devices = DeviceList()
     private var gateway: Gateway?
@@ -63,8 +64,24 @@ final class AppModel {
 
     /// macOS lets only the user switch Screen Sharing, so the app can just point it out.
     func checkScreenSharing() async {
-        let isScreenSharingOn = (try? await Gateway.checkScreenSharing()) != nil
-        isScreenSharingLeftOn = isScreenSharingOn && !isOn
+        isScreenSharingOn = (try? await Gateway.checkScreenSharing()) != nil
+        isVNCProtected = Self.vncProtection()
+    }
+
+    /// Reads the undocumented macOS setting. Only an administrator can change it.
+    nonisolated static func vncProtection(
+        in file: URL = URL(fileURLWithPath: "/Library/Preferences/com.apple.RemoteManagement.plist")
+    ) -> Bool? {
+        do {
+            let plist = try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil)
+            guard let settings = plist as? [String: Any] else { return nil }
+            guard let value = settings["VNCOnlyLocalConnections"] else { return false }
+            return value as? Bool
+        } catch CocoaError.fileReadNoSuchFile {
+            return false
+        } catch {
+            return nil
+        }
     }
 
     // MARK: - Devices

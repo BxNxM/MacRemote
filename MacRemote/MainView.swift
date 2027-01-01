@@ -100,7 +100,7 @@ struct MainView: View {
 
     private var footer: some View {
         HStack {
-            ScreenSharingReminder(model: model)
+            ScreenSharingStatus(model: model)
             Spacer()
             if model.canReconnect {
                 Button("Reconnect", systemImage: "qrcode") { sheet = .reconnect }
@@ -127,18 +127,76 @@ struct PowerSwitch: View {
     }
 }
 
-/// Shown while MacRemote is off, because Screen Sharing is a separate way in.
-struct ScreenSharingReminder: View {
+/// Screen Sharing is a separate way in, so this shows whether it is open to other devices.
+struct ScreenSharingStatus: View {
     let model: AppModel
+    @State private var showsProtection = false
 
     var body: some View {
-        if !model.isOn, model.isScreenSharingLeftOn {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Screen Sharing is still on.").foregroundStyle(.secondary)
-                Link(sharingSettings.title, destination: sharingSettings.url)
+        if model.isScreenSharingOn {
+            VStack(alignment: .leading, spacing: 4) {
+                if !model.isOn {
+                    Text("Screen Sharing is still on.").foregroundStyle(.secondary)
+                    Link(sharingSettings.title, destination: sharingSettings.url)
+                }
+                HStack(spacing: 4) {
+                    Image(systemName: protection.icon)
+                        .foregroundStyle(protection.color)
+                        .accessibilityHidden(true)
+                    Button("VNC Protection: \(protection.title)…") { showsProtection = true }
+                        .buttonStyle(.link)
+                }
+                .popover(isPresented: $showsProtection) { VNCProtectionView(model: model) }
             }
             .font(.caption)
         }
+    }
+
+    private var protection: (title: String, icon: String, color: Color) {
+        switch model.isVNCProtected {
+        case true?: ("On", "checkmark.shield.fill", .green)
+        case false?: ("Off", "exclamationmark.shield.fill", .orange)
+        case nil: ("Unknown", "questionmark.circle", .secondary)
+        }
+    }
+}
+
+/// Offers the command that changes the protection, because the sandboxed app may not run it.
+private struct VNCProtectionView: View {
+    let model: AppModel
+    @State private var copied: Bool?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("VNC Protection").font(.headline)
+            Text("When on, other devices cannot connect to Screen Sharing directly. MacRemote keeps working.")
+            // Both commands if the current setting is unknown.
+            ForEach([true, false].filter { $0 != model.isVNCProtected }, id: \.self) { on in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: command(on))
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .padding(8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.quaternary, in: .rect(cornerRadius: 6))
+                    Button(copied == on ? "Copied" : on ? "Copy Turn On Command" : "Copy Turn Off Command") {
+                        let pasteboard = NSPasteboard.general
+                        pasteboard.clearContents()
+                        copied = pasteboard.setString(command(on), forType: .string) ? on : nil
+                    }
+                }
+            }
+            Text("Run it in Terminal with an administrator password, then come back here.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(16)
+        .frame(width: 340)
+        .task { await model.checkScreenSharing() }
+    }
+
+    private func command(_ on: Bool) -> String {
+        "sudo defaults write /Library/Preferences/com.apple.RemoteManagement.plist VNCOnlyLocalConnections -bool \(on ? "yes" : "no")"
     }
 }
 

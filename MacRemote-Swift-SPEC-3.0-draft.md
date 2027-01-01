@@ -66,9 +66,31 @@ The client matches the combined framebuffer against logical bounds, uniform 2× 
 
 **Compatibility limits.** The browser receives all displays. Mixed-density matching covers one physical panel and one virtual monitor. A macOS update can change the private display API. A noVNC update can change the internal clipping, scaling or cursor methods used by the client.
 
+## VNC Protection
+
+Direct connections to port 5900 bypass MacRemote’s pairing. The macOS setting `VNCOnlyLocalConnections` in `/Library/Preferences/com.apple.RemoteManagement.plist` limits Screen Sharing to loopback, which is the only address `VNCBridge` uses. macOS enforces it. MacRemote reads the value and offers the command that changes it.
+
+| Stored value | Status |
+|---|---|
+| `true` | On |
+| `false`, no value or no file | Off |
+| Unreadable file or another type | Unknown. Both commands are offered. |
+
+`AppModel` reads the file when the window or menu opens, MacRemote changes state or becomes active, and the VNC Protection popover opens. The status does not prove that the block works.
+
+**Why a command.** Changing the setting needs root, which the sandboxed app does not have. The alternatives add more than one setting justifies.
+
+| Alternative | Reason not used |
+|---|---|
+| Root helper through `SMAppService` | Another privileged component to approve and secure. It could later replace the command with a switch. |
+| Network Extension content filter | Apple’s supported API for filtering, but needs a system extension, user approval and a paid developer team. |
+| Packet Filter (`pf`) | [Not an API for distributed apps](https://developer.apple.com/documentation/technotes/tn3165-packet-filter-is-not-api). Its rules can clash with those of macOS and other software. |
+
+**Limits.** Apple does not document the setting, so a macOS update can change it. Local apps and tunnels can still reach Screen Sharing.
+
 ## Local data
 
-The app has sandboxed network client and server entitlements. It checks the macOS version before starting the listener. Screen Sharing remains independently accessible while enabled. See [Apple’s Screen Sharing security update](https://support.apple.com/en-us/148170).
+The app has sandboxed network client and server entitlements, plus read-only access to the one macOS file that [VNC Protection](#vnc-protection) checks. It checks the macOS version before starting the listener. Screen Sharing remains independently accessible while enabled, unless [VNC Protection](#vnc-protection) is on. See [Apple’s Screen Sharing security update](https://support.apple.com/en-us/148170).
 
 App data lives in `~/Library/Containers/local.macremote.MacRemote/Data/Library/Application Support/MacRemote/`. The display preference lives in UserDefaults.
 
@@ -91,3 +113,4 @@ Before release or a noVNC update, check the following on a Mac and phone.
 2. Test Pro and Pro Max in both orientations. On Duo, fold, unfold and enter split view. Check the keyboard, safe areas and all toolbar actions.
 3. Move the Mac pointer across displays. Switch views, click near each corner and drag a window. Disconnect, reconnect and switch off.
 4. Check Mirror Mac, unavailable displays and recovery. If supporting Tailscale, verify Serve separately.
+5. Turn VNC Protection on. From another device, check that a VNC app cannot connect directly over Wi-Fi, and over Tailscale if supported, while MacRemote can. Restart the Mac and repeat. Turn it off and check that direct access returns. Check that the status follows each change.

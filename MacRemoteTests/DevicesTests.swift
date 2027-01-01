@@ -172,6 +172,21 @@ struct DevicesTests {
         #expect(connect(&restored) != nil)
     }
 
+    @Test func readsVNCProtectionFromMacOS() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).plist")
+        defer { try? FileManager.default.removeItem(at: file) }
+        func protection(_ settings: [String: Any]) throws -> Bool? {
+            try PropertyListSerialization.data(fromPropertyList: settings, format: .binary, options: 0).write(to: file)
+            return AppModel.vncProtection(in: file)
+        }
+        #expect(AppModel.vncProtection(in: file) == false)
+        #expect(try protection([:]) == false)
+        #expect(try protection(["VNCOnlyLocalConnections": true]) == true)
+        #expect(try protection(["VNCOnlyLocalConnections": false]) == false)
+        try Data("unreadable".utf8).write(to: file)
+        #expect(AppModel.vncProtection(in: file) == nil)
+    }
+
     @Test func requiresPatchedMacOS() {
         func patched(_ major: Int, _ minor: Int, _ patch: Int) -> Bool {
             AppModel.isPatched(.init(majorVersion: major, minorVersion: minor, patchVersion: patch))
