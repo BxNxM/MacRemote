@@ -4,6 +4,8 @@
 
 <h1 align="center">MacRemote</h1>
 
+<p align="center"><strong>v0.9.0 · Release candidate</strong></p>
+
 <p align="center">
   <strong>Control your Mac or give it a second screen.</strong><br>
   Run MacRemote on your Mac. Connect from a browser on your iPhone, iPad or another Mac.
@@ -33,8 +35,8 @@
 
 MacRemote uses built-in macOS Screen Sharing. Start on the **host Mac**, the computer you want to control.
 
-1. **Build the app.** Use Xcode 26 or later. Open `MacRemote.xcodeproj` and press **Run**, or run `make build` and open `dist/MacRemote.app`. MacRemote checks for macOS 14.8.9+, 15.7.9+, 26.6.1+ or a later major release.
-2. **Enable Screen Sharing** in **System Settings → General → Sharing**. Limit access to the users who need it and leave the separate VNC password disabled.
+1. **Build the app.** Open `MacRemote.xcodeproj` in Xcode 26 or later. Select the MacRemote app target and choose your team under **Signing & Capabilities**. Press **Run**, or run `make build` and open `dist/MacRemote.app`. MacRemote checks for macOS 14.8.9+, 15.7.9+, 26.6.1+ or a later major release.
+2. **Enable Screen Sharing** in **System Settings → General → Sharing**. Limit access to the users who need it and leave the separate VNC password disabled. If you only use MacRemote, enable [VNC Protection](#vnc-protection) to restrict direct connections that bypass pairing.
 3. **Switch on MacRemote** and choose **Add a Device**. AirDrop the certificate to your client device. Only trust a certificate received directly from your host Mac.
 
 On an **iPhone or iPad**, install the profile in Settings, then [enable full trust](https://support.apple.com/102390) in **General → About → Certificate Trust Settings**. Scan the QR code on the same network and sign in with your host Mac username and password. To use a **Mac** as the client, [open the pairing link instead](#connect-from-another-mac).
@@ -127,7 +129,7 @@ On an iPhone or iPad, use the screen like a trackpad. Slide one finger to move t
 On the host Mac, open MacRemote in the menu bar to check the connection, disconnect a device or pair another one.
 
 <p align="center">
-  <img src="media/mac-menu.png" width="460" alt="Host Mac menu bar showing paired devices and live readings under the connected iPad">
+  <img src="media/mac-menu.png" width="460" alt="Host Mac menu bar showing paired devices, live metrics and VNC Protection set to On">
 </p>
 
 Under **Connected**, the Mac shows round-trip latency (ms), VNC data received by the client across all displays (kb/s), and completed updates to the selected screen (fps). A static desktop can show 0 fps.
@@ -144,9 +146,15 @@ Serve terminates HTTPS and skips certificate verification on the local hop to Ma
 
 ## VNC Protection
 
-macOS Screen Sharing also accepts direct VNC connections on port 5900. These skip MacRemote’s pairing and only need a Mac login. VNC Protection limits Screen Sharing to connections from the Mac itself, which is how MacRemote connects.
+Direct Screen Sharing connections bypass MacRemote’s pairing. VNC Protection asks macOS to accept them only from the Mac itself. MacRemote already connects this way.
 
-While Screen Sharing is on, the bottom of the window shows **VNC Protection: On**, **Off** or **Unknown**. Click it to copy the command that changes the setting, then run it in Terminal with an administrator password.
+| TCP port | Purpose |
+|---|---|
+| 8443 | MacRemote serves the browser client and carries encrypted sessions. |
+| 5900 | MacRemote connects to macOS Screen Sharing at `127.0.0.1`. |
+| 443 | Optional [Tailscale Serve](#away-from-home) forwards tailnet connections to port 8443. |
+
+While Screen Sharing is on, the window and menu bar show **VNC Protection: On**, **Off** or **Unknown**. This reports the saved setting. To change it, click the status, copy the desired command and run it in Terminal with an administrator password.
 
 ```sh
 # Turn on
@@ -158,7 +166,7 @@ sudo defaults write /Library/Preferences/com.apple.RemoteManagement.plist VNCOnl
 
 Allow a few seconds for the change, then return to MacRemote to refresh the status. The setting belongs to macOS, so it stays when MacRemote is off, quit or deleted.
 
-- **What stops working.** Other VNC apps and Screen Sharing from another Mac can no longer connect directly, including through Tailscale. MacRemote over Tailscale Serve is not affected.
+- **What it restricts.** Direct VNC connections from other devices, including over Tailscale. MacRemote over Tailscale Serve uses the local connection.
 - **What stays open.** Apps on the Mac and tunnels such as SSH can still reach Screen Sharing.
 - **Check it.** The status shows the setting, not a test of the block. Try a VNC app from another device after turning it on and after macOS updates. Apple does not document this setting, but [Edovia describes it](https://help.edovia.com/en/screens-5/how-to/disable-remote-screen-sharing) for its Screens app.
 
@@ -168,7 +176,7 @@ Allow a few seconds for the change, then return to MacRemote to refresh the stat
 |---|---|
 | Cannot connect | Keep the Mac awake, check Screen Sharing and use the same local network. If you renamed the host Mac, use its new address. |
 | Another VNC app cannot connect | [VNC Protection](#vnc-protection) may be on. |
-| VNC Protection is Unknown | MacRemote could not read the macOS setting. Both commands still work. |
+| VNC Protection is Unknown | MacRemote could not determine the setting. The popover offers both commands. Verify the result from another device. |
 | Certificate warning | Check the address and repeat the trust step. A replacement Mac needs its own certificate. |
 | Pairing fails | Scan a fresh code. If browser data was cleared, remove the old device entry and pair again. |
 | Both displays appear together | Choose **Settings → Retry Extended Desktop** on the phone. If the Mac reports an unavailable display, click **Retry** on the Mac. |
@@ -179,6 +187,8 @@ Allow a few seconds for the change, then return to MacRemote to refresh the stat
 - **⋯ → Rename** changes the name shown on the Mac. The pairing and current connection stay active.
 - **Disconnect** ends a session. **⋯ → Remove** revokes a device. Remove each browser, web app and Tailscale entry you want to revoke.
 - **Closing the window** leaves MacRemote in the menu bar. Switching off or quitting leaves macOS Screen Sharing running independently on port 5900. Disable it in Sharing settings when no longer needed, or [block direct access](#vnc-protection).
-- **Reset** by quitting and deleting the [local app data](MacRemote-Swift-SPEC-3.0-draft.md#local-data). This clears pairings and certificates. For removal, first [turn off VNC Protection](#vnc-protection) if you no longer want it, because macOS keeps that setting. Then delete the app and remove the phone’s certificate profile under **Settings → General → VPN & Device Management**.
+- **Reset the host** by quitting and deleting the [local app data](ARCHITECTURE.md#local-data). This clears host pairings and certificates. Pair again and trust the new certificate for local connections.
+- **Uninstall** by deleting the app and its local data. Stop [Tailscale Serve](#away-from-home) if configured for MacRemote. macOS keeps the VNC Protection setting. Turn it off only if you want to restore direct VNC access.
+- **Remove client trust.** On iPhone or iPad, remove the MacRemote profile under **Settings → General → VPN & Device Management**. On a client Mac, use Keychain Access to delete the MacRemote certificate for that host.
 
-[Architecture and testing](MacRemote-Swift-SPEC-3.0-draft.md) · [Third-party components](THIRD_PARTY_NOTICES.md)
+[Architecture and testing](ARCHITECTURE.md) · [Third-party components](THIRD_PARTY_NOTICES.md)

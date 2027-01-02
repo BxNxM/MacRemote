@@ -7,7 +7,7 @@ MacRemote is a sandboxed Swift 6 app that connects a browser to the Mac’s buil
 | Layer | Technology and responsibility |
 |---|---|
 | Mac interface | SwiftUI and Observation drive the window, menu bar and device list. Core Image creates QR codes. |
-| Access | `AppModel` coordinates startup and shutdown. `Devices` checks pairing. `Identity` uses CryptoKit and Swift Certificates for local trust. |
+| Access | `AppModel` coordinates startup and shutdown. `DeviceList` checks pairing. `Identity` uses CryptoKit and Swift Certificates for local trust. |
 | Transport | `Gateway` serves bundled files over HTTPS. SwiftNIO and NIOSSL handle TLS and WebSockets. `VNCBridge` relays bytes with backpressure. |
 | Displays | `DisplaySession` owns the monitor and tracks the pointer. `VirtualMonitor.m` isolates the undocumented CoreGraphics API behind an Objective-C bridge. |
 | Browser | HTML, CSS and JavaScript wrap noVNC. Canvas renders the desktop. Touch gestures, a floating toolbar and a web manifest support Safari and Home Screen use. |
@@ -44,6 +44,7 @@ The startup check separately probes Screen Sharing. A successful WebSocket upgra
 - **Pairing.** The page removes the QR fragment and sends the one-time code and device key as WebSocket subprotocols. The gateway checks the path, HTTPS origin against Host and device authorization. Codes expire after five minutes, on use, on replacement or when the setup step closes.
 - **Reconnect.** The browser saves a random 256-bit key in local storage after the upgrade. The Mac stores a SHA-256 digest. Different origins and standalone web apps can have separate keys.
 - **Session.** Binary frames carry VNC. Text frames carry display controls after successful Apple Remote Desktop authentication. Request zero subscribes to mode changes. Later IDs associate replies with the current resize.
+- **Metrics.** The host measures WebSocket ping round trips every three seconds. The client reports incoming VNC payload bits per second across all displays and completed framebuffer updates intersecting the selected viewport, roughly once a second. These readings do not change compression or image quality.
 
 ## Offline recovery
 
@@ -53,9 +54,13 @@ Retry checks the live manifest without caching. A cold launch reloads the client
 
 ## Display lifecycle
 
-Extended Desktop starts at 1920 × 1080 when MacRemote switches on. The browser requests twice its usable CSS dimensions, preserving aspect ratio within 480–4096 pixels per side and 8,294,400 pixels total. Resize events settle for 450 ms. Text input and hidden pages defer requests.
+Extended Desktop starts at 1920 × 1080 when MacRemote switches on. The browser requests twice its usable CSS dimensions, preserving aspect ratio within 480–4096 pixels per side and 8,294,400 pixels total. Resize events settle for 450 ms. Hidden pages defer requests. Text input also defers resizing except during laptop mode and when leaving it.
 
-The client matches the combined framebuffer against logical bounds, uniform 2× bounds or a Retina panel beside a 1× virtual monitor. The selected noVNC viewport drives both drawing and input. The switch changes only the viewport. The Mac samples pointer position at up to 30 Hz and sends changes in logical desktop coordinates.
+The client matches the combined framebuffer against logical bounds, uniform 2× bounds or a Retina panel beside a 1× virtual monitor. The selected noVNC viewport drives both drawing and input. The Mac samples pointer position at up to 30 Hz and sends changes in logical desktop coordinates.
+
+- **Switching displays** selects another region of the same stream and resets zoom. When the pointer has been idle, the client can send a short downward movement to request the Dock.
+- **Laptop mode** uses two stacked viewport segments for the desktop and trackpad. Without fold data, the full-screen Home Screen client recognizes the Duo’s 669 × 951 portrait layout and fits the desktop above the midpoint while the remote keyboard has focus.
+- **Touch input** distinguishes parallel two-finger scrolling from a pinch. Scrolling sends wheel steps with acceleration and optional momentum. Zoom scales the local canvas from 100% to 300% and pans near the pointer. It never requests a new Mac resolution.
 
 | Event | Result |
 |---|---|
@@ -68,25 +73,17 @@ The client matches the combined framebuffer against logical bounds, uniform 2× 
 
 ## VNC Protection
 
-Direct connections to port 5900 bypass MacRemote’s pairing. The macOS setting `VNCOnlyLocalConnections` in `/Library/Preferences/com.apple.RemoteManagement.plist` limits Screen Sharing to loopback, which is the only address `VNCBridge` uses. macOS enforces it. MacRemote reads the value and offers the command that changes it.
+Direct connections to port 5900 bypass MacRemote’s pairing. The macOS preference `VNCOnlyLocalConnections` in `/Library/Preferences/com.apple.RemoteManagement.plist` requests loopback-only Screen Sharing. `VNCBridge` always connects to `127.0.0.1`. MacRemote reads the preference and copies a command for an administrator to run in Terminal.
 
 | Stored value | Status |
 |---|---|
-| `true` | On |
-| `false`, no value or no file | Off |
-| Unreadable file or another type | Unknown. Both commands are offered. |
+| `true` or numeric `1` | On |
+| `false`, numeric `0`, missing key or missing file | Off |
+| Unreadable file or value that cannot be cast to Bool | Unknown. Both commands are offered. |
 
 `AppModel` reads the file when the window or menu opens, MacRemote changes state or becomes active, and the VNC Protection popover opens. The status does not prove that the block works.
 
-**Why a command.** Changing the setting needs root, which the sandboxed app does not have. The alternatives add more than one setting justifies.
-
-| Alternative | Reason not used |
-|---|---|
-| Root helper through `SMAppService` | Another privileged component to approve and secure. It could later replace the command with a switch. |
-| Network Extension content filter | Apple’s supported API for filtering, but needs a system extension, user approval and a paid developer team. |
-| Packet Filter (`pf`) | [Not an API for distributed apps](https://developer.apple.com/documentation/technotes/tn3165-packet-filter-is-not-api). Its rules can clash with those of macOS and other software. |
-
-**Limits.** Apple does not document the setting, so a macOS update can change it. Local apps and tunnels can still reach Screen Sharing.
+**Limits.** macOS handles enforcement. The sandboxed app has no privileged helper. Apple does not document the setting, so check direct access again after macOS updates. Local apps and tunnels can still reach Screen Sharing.
 
 ## Local data
 
@@ -109,8 +106,8 @@ Run `make test` or **⌘U** in Xcode. Swift Testing covers access, certificate r
 
 Before release or a noVNC update, check the following on a Mac and phone.
 
-1. Pair in Safari and from the Home Screen, reconnect, replace a session and revoke its key.
-2. Test Pro and Pro Max in both orientations. On Duo, fold, unfold and enter split view. Check the keyboard, safe areas and all toolbar actions.
-3. Move the Mac pointer across displays. Switch views, click near each corner and drag a window. Disconnect, reconnect and switch off.
+1. Pair in Safari, from the Home Screen and from another Mac. Check offline recovery, reconnect, replace a session and revoke its key.
+2. Test Pro and Pro Max in both orientations. On Duo, check laptop mode, keyboard fallback, unfolding and split view. Check the safe areas and toolbar.
+3. Move the Mac pointer across displays. Switch views, click near each corner and drag a window. Check two-finger scrolling, pinch zoom and reset. Confirm zoom leaves the virtual resolution unchanged.
 4. Check Mirror Mac, unavailable displays and recovery. If supporting Tailscale, verify Serve separately.
 5. Turn VNC Protection on. From another device, check that a VNC app cannot connect directly over Wi-Fi, and over Tailscale if supported, while MacRemote can. Restart the Mac and repeat. Turn it off and check that direct access returns. Check that the status follows each change.

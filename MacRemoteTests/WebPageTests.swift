@@ -393,13 +393,33 @@ struct WebPageTests {
         page.evaluateScript("""
             touch("touchstart", 2, 0, 0, 100);
             touch("touchmove", 2, 1, -8, 200);
+            """)
+        #expect(text(page, "sent.join()") == "wheel:400,200,0,50")
+        page.evaluateScript("""
             touch("touchmove", 2, 2, -20, 300);
             touch("touchend", 0, 0, 0, 320);
             """)
-        #expect(text(page, "sent.join()") == "wheel:400,200,0,50,wheel:400,200,0,50")
+        #expect(text(page, "sent.length === 3 && sent.every(e => e === 'wheel:400,200,0,50')") == "true")
         #expect(text(page, "gesture('gesturestart', 'twotap', 330)") == "stopped")
         #expect(text(page, "gesture('gesturemove', 'twodrag', 340)") == "stopped")
-        #expect(text(page, "sent.length") == "2")
+    }
+
+    @Test func verticalScrollingIsFasterInBothDirectionsAndKeepsHorizontalSpeed() throws {
+        let page = try load("finger.js")
+        page.evaluateScript("""
+            connect();
+            function slowScroll(dx, dy) {
+                sent = [];
+                touch("touchstart", 2, 0, 0, 0);
+                for (let i = 1; i <= 20; i++) touch("touchmove", 2, i * dx, i * dy, i * 40);
+                touch("touchend", 0, 0, 0, 810);
+                return sent.length;
+            }
+            """)
+        #expect(text(page, "slowScroll(0, -6)") == "19")
+        #expect(text(page, "slowScroll(0, 6)") == "19")
+        #expect(text(page, "sent.every(e => e === 'wheel:400,200,0,-50')") == "true")
+        #expect(text(page, "slowScroll(6, 0)") == "10")
     }
 
     @Test func staggeredPinchZoomsLocallyWithoutScrollingOrClicking() throws {

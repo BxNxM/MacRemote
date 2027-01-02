@@ -1,6 +1,7 @@
 // Convert parallel two-finger movement to discrete VNC wheel steps.
 const threshold = 8;
-const step = 12;
+const pixelsPerStep = { x: 12, y: 6 };
+const maxDistance = 48;
 
 function pair(touches, time) {
     const [a, b] = touches;
@@ -32,7 +33,8 @@ export function createScroll(sendStep, zoom) {
 
     function advance(distance) {
         // Bound bursts after delayed events and keep fractional motion between frames.
-        remainder += Math.max(-4 * step, Math.min(4 * step, distance));
+        const step = pixelsPerStep[axis];
+        remainder += Math.max(-maxDistance, Math.min(maxDistance, distance));
         while (Math.abs(remainder) >= step) {
             const direction = Math.sign(remainder);
             sendStep(axis, direction);
@@ -59,7 +61,8 @@ export function createScroll(sendStep, zoom) {
             // Wait for both fingers before treating a staggered pinch as scrolling.
             if (parallel <= 0 || distance < threshold) return;
             axis = dx > dy ? "x" : "y";
-            remainder = Math.sign(next[axis] - previous[axis]) * (step - threshold);
+            // Both axes still start with one step at the same touch threshold.
+            remainder = Math.sign(next[axis] - previous[axis]) * (pixelsPerStep[axis] - threshold);
         }
         const delta = next[axis] - previous[axis];
         const elapsed = Math.max(8, time - previous.time);
